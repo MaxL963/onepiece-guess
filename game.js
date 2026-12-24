@@ -42,14 +42,15 @@ function dailyCharacter(chars, day) {
   return pool[((day % pool.length) + pool.length) % pool.length];
 }
 
-const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '');
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-/g, ' ').replace(/[^a-z0-9 ]/g, '');
+// One letter: only names that lead with it. Longer: also last names and nicknames ("zoro", "whitebeard"), listed after.
 function search(chars, query) {
   const q = plain(query).trim();
   if (!q) return [];
-  const rank = s => { const p = plain(s); return p === q ? 0 : p.startsWith(q) ? 1 : p.includes(' ' + q) ? 2 : p.includes(q) ? 3 : 9; };
+  const rank = s => { const p = plain(s); return p === q ? 0 : p.startsWith(q) ? 1 : q.length > 1 && p.includes(' ' + q) ? 2 : 9; };
   return chars.map(c => {
     let score = rank(c.name), via = '';
-    for (const a of c.aka) { const r = rank(a) + .5; if (r < score) { score = r; via = a; } }
+    if (q.length > 1) for (const a of c.aka) { const r = rank(a) + .5; if (r < score) { score = r; via = a; } }
     return { c, score, via };
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }

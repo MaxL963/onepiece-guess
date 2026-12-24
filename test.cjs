@@ -37,4 +37,9 @@ assert.equal(dayNumber(new Date(2026, 0, 3, 0, 1)), 2);
 for (const [q, name] of [['zoro', 'Roronoa Zoro'], ['whitebeard', 'Edward Newgate'], ['kaido', 'Kaidou'], ['bon clay', 'Bentham']])
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert.equal(search(CHARS, 'charlotte').length, CHARS.filter(c => [c.name, ...c.aka].some(n => /charlotte/i.test(n))).length, 'search shows every match');
+const s = search(CHARS, 's').map(x => x.c.name);
+assert.deepEqual([...s].sort(), CHARS.map(c => c.name).filter(n => /^s/i.test(n)).sort(), 'one letter: exactly the names leading with it');
+for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace'], ['law', 'Trafalgar D. Water Law'], ['tama', 'Kurozumi Tama'], ['kizaru', 'Borsalino'], ['mr. 3', 'Galdino'], ['s-hawk', 'S-Hawk']])
+  assert(search(CHARS, q).some(x => x.c.name === name), q);
+assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 console.log('ok', CHARS.length, 'characters');
