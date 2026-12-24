@@ -654,7 +654,7 @@ function address() {
 }
 const page = () => address()[1];
 const showView = view => {
-  const hero = view === 'home' ? $('hHero') : view === 'friends' ? $('fHero') : null; // both pages share one scene
+  const hero = view === 'home' ? $('hHero') : view === 'friends' ? $('fHero') : $('back'); // one scene, moved to where it shows; a saved older page has no #back
   if (hero && !hero.querySelector('.scene')) { morph.stop(); hero.prepend(...document.querySelectorAll('.scene')); }
   document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
 };
@@ -740,4 +740,3 @@ setInterval(() => {
 applyPrefs();
 route();
 $('broken').hidden = true;
-(window.requestIdleCallback || setTimeout)(() => morph.warm(...document.querySelectorAll('.scene'))); // so the first switch of games starts at once

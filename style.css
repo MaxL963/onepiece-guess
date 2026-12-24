@@ -28,14 +28,14 @@
   --z-cols: 2; --z-finder: 5; --z-nav: 10;
   --wide: 1320px; --nav-h: 64px;
 }
-/* MCU: same shapes, night-city colors */
+/* MCU: same shapes, colors of a hall at night */
 [data-game=mcu] {
   --navy: #17122b; --ocean: #231b45; --raised: #3a2d68; --line: #5f4f9c;
   --cyan: #9ad4ff; --gold: #ff8463; --gold-hi: #ff9d82;
   --sand: #dcdeee; --sand-lo: #aeb3d2; --ink: #17122b; --ink-soft: #484268;
   --gray: #c0b9da; --miss: #342a5e; --lift: 0 14px 34px #0a0718cc;
 }
-/* Switching games: every color blends while morph.js reshapes the scene. Declared as colors so browsers can blend them. */
+/* Switching games: every color blends while morph.js opens the other scene. Declared as colors so browsers can blend them. */
 @property --navy { syntax: "<color>"; inherits: true; initial-value: #0a2238; }
 @property --ocean { syntax: "<color>"; inherits: true; initial-value: #0d3358; }
 @property --raised { syntax: "<color>"; inherits: true; initial-value: #164468; }
@@ -114,8 +114,6 @@ button, input { font: inherit; color: inherit; }
 .sun { transform-origin: 1080px 420px; animation: turn 50s linear infinite; }
 .ship { transform-origin: 1080px 560px; animation: rock 5.2s ease-in-out infinite; }
 @keyframes rock { 0%, 100% { transform: translateY(-7px) rotate(-3deg); } 25% { transform: translateY(6px) rotate(.4deg); } 50% { transform: translateY(-6px) rotate(3deg); } 75% { transform: translateY(7px) rotate(0); } }
-.flag { transform-origin: 1047px 280px; animation: flutter .9s ease-in-out infinite alternate; }
-@keyframes flutter { from { transform: skewY(-9deg); } to { transform: skewY(9deg) scaleX(.88); } }
 .rays { transform-origin: 1080px 420px; animation: turn 240s linear infinite reverse; }
 @keyframes turn { to { transform: rotate(360deg); } }
 .cloud { animation: drift 38s ease-in-out infinite alternate; }
@@ -132,39 +130,27 @@ button, input { font: inherit; color: inherit; }
 @keyframes flap { from { transform: scaleY(1.15); } to { transform: scaleY(.25); } }
 .trail { animation: sail 1.6s linear infinite; }
 @keyframes sail { to { stroke-dashoffset: -26; } }
-/* The night city: rings turn, beams sweep, traffic flows. Dash offsets move exactly one dash pattern. */
-.dial { transform-origin: 1080px 380px; animation: turn 50s linear infinite; }
-.dial.back { animation-duration: 110s; animation-direction: reverse; }
-.beam { transform-origin: 880px 600px; animation: sweep 9s ease-in-out infinite alternate; }
-.beam.late { transform-origin: 1290px 600px; animation-duration: 12s; animation-direction: alternate-reverse; }
-@keyframes sweep { from { transform: rotate(-9deg); } to { transform: rotate(24deg); } }
-.blink path { animation: glint 5s ease-in-out infinite; }
-.blink path:nth-child(2) { animation-duration: 7s; animation-delay: -2s; } .blink path:nth-child(3) { animation-duration: 8.500s; animation-delay: -5s; }
-.beacon { animation: glint 1.6s ease-in-out infinite; }
-.cars { animation: cars 3.200s linear infinite; }
-.cars.away { animation: away 4s linear infinite; }
-@keyframes cars { to { stroke-dashoffset: -190; } }
-@keyframes away { to { stroke-dashoffset: 190; } }
-.heli { animation: patrol 30s linear infinite; }
-@keyframes patrol { from { transform: translate(1500px, 250px); } to { transform: translate(560px, 330px); opacity: 1; } 88% { opacity: 1; } 99%, 100% { opacity: 0; } }
-.hover { animation: hover 2.4s ease-in-out infinite alternate; }
-@keyframes hover { from { transform: translateY(-7px) rotate(-3deg); } to { transform: translateY(7px) rotate(1deg); } }
-.rotor { transform-box: fill-box; transform-origin: center; animation: rotor .12s linear infinite alternate; }
-@keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
-.comet { opacity: 0; animation: comet 11s linear infinite; }
-@keyframes comet { 0%, 60% { opacity: 0; transform: translate(640px, 40px) rotate(12deg); } 63% { opacity: 1; } 74% { opacity: 1; } 78%, 100% { opacity: 0; transform: translate(1440px, 210px) rotate(12deg); } }
+/* Doom's hall: backdrop.js sets --lit from 0 to 1, how much light the windows let in */
+.lit { opacity: calc(.12 + var(--lit) * .88); }
+.shaft { opacity: calc(.08 + var(--lit) * .8); mix-blend-mode: screen; transform-origin: 1080px 60px; transform: skewX(calc(var(--mx) * 17deg)); }
+.aura { mix-blend-mode: screen; transform-origin: 1080px 640px; animation: aura 3.4s ease-in-out infinite alternate; }
+@keyframes aura { from { transform: scale(.86, .8); opacity: .45; } to { transform: scale(1.08, 1.12); opacity: 1; } }
+.eyes { translate: calc(var(--mx) * 2.5px) calc(var(--my) * 1.5px); animation: stare 5s ease-in-out infinite; }
+@keyframes stare { 0%, 100% { opacity: .8; } 45% { opacity: 1; } 50% { opacity: .55; } 54% { opacity: 1; } }
 /* The backdrop on every page (backdrop.js), and scenery that leans toward the pointer: --mx and --my run from -1 to 1 */
 #bg, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #bg { z-index: -1; } #fx { z-index: 1; }
 .menu, .rooms, .deck { z-index: 2; }
-.scene { --mx: 0; --my: 0; }
+.scene { --mx: 0; --my: 0; --lit: .5; }
+#back { position: fixed; inset: 0; z-index: -2; overflow: hidden; opacity: 0; transition: opacity 1.4s; }
+[data-game=mcu] #back { opacity: .22; }
+#back [data-game=op] { display: none; } /* One Piece has its sea chart there */
+#back :is(.aura, .eyes) { animation: none; } /* too faint to notice, and it spares phones */
 .sun { translate: calc(var(--mx) * -12px) calc(var(--my) * -8px); }
 .ship { translate: calc(var(--mx) * 70px) calc(var(--my) * 6px); rotate: calc(var(--mx) * 4deg); }
 .cloud { translate: calc(var(--mx) * -34px) calc(var(--my) * -14px); } .cloud.slow { translate: calc(var(--mx) * -16px) calc(var(--my) * -8px); }
 .gulls { translate: calc(var(--mx) * 46px) calc(var(--my) * 26px); }
 .s2 { translate: calc((var(--mx) - 1) * 16px); } .s3 { translate: calc((var(--mx) - 1) * 34px); } /* never to the right: the waves end at the left edge */
-.beam { rotate: calc(var(--mx) * 26deg); }
-.heli { translate: 0 calc(var(--my) * 60px); }
 /* Paused by app.js while the scene is scrolled out of view */
 .scene.off * { animation-play-state: paused; }
 .menu { position: relative; width: 100%; max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
@@ -278,6 +264,7 @@ label.opt { cursor: pointer; }
 
 /* Friends page: the home scene as a banner, picture cards to make a room, a paper ticket to join one */
 .friends .hero { min-height: 372px; }
+.friends .scene :is(g:has(> .rays), .sun > :last-child) { display: none; } /* a plain sun: chart lines and dial marks crowd the ship here */
 .friends .menu { padding-block: var(--s5); }
 .friends .menu h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
 .friends .menu .lead { margin: var(--s3) 0 var(--s4); font-size: var(--t-m); text-wrap: balance; }
@@ -312,8 +299,8 @@ label.opt { cursor: pointer; }
 #fJoin .btn:hover { background: var(--raised); }
 #fJoin :focus-visible { outline-color: var(--navy); }
 #fCode { max-width: none; height: 76px; padding: 0 0 0 .3em; text-align: center; text-transform: uppercase; letter-spacing: .3em; font: 400 2.1rem/1 var(--display); }
-.side .levels button { background: var(--ocean); }
-.side .levels button:hover { background: var(--raised); }
+.side .levels button { background: var(--raised); }
+.side .levels button:hover { background: var(--line); }
 
 /* One-minute mode */
 .timed { display: block; }
@@ -480,6 +467,7 @@ footer p { max-width: 80ch; }
 
   .hero { min-height: 0; padding-top: 196px; background: var(--navy); }
   .scene { height: 290px; }
+  #back .scene { width: auto; height: 100%; aspect-ratio: 1440 / 760; left: auto; right: calc(50vw - 47.4vh); } /* the throne in the middle */
   .menu { padding-block: 0 var(--s5); }
   .menu > * { max-width: none; }
   .friends .hero { min-height: 0; padding-top: 148px; }
