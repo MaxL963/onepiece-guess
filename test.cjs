@@ -36,4 +36,5 @@ assert.equal(dayNumber(new Date(2026, 0, 3, 0, 1)), 2);
 // search by common names the wiki does not use as titles
 for (const [q, name] of [['zoro', 'Roronoa Zoro'], ['whitebeard', 'Edward Newgate'], ['kaido', 'Kaidou'], ['bon clay', 'Bentham']])
   assert(search(CHARS, q).some(x => x.c.name === name), q);
+assert.equal(search(CHARS, 'charlotte').length, CHARS.filter(c => [c.name, ...c.aka].some(n => /charlotte/i.test(n))).length, 'search shows every match');
 console.log('ok', CHARS.length, 'characters');

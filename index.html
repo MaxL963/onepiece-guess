@@ -32,7 +32,7 @@ button.main { background: var(--straw); color: var(--ink); }
 .finder { position: relative; }
 .finder input { width: 100%; padding: .9rem 1rem; font-size: 1.15rem; background: var(--foam); color: #0b2733; border: 0; border-radius: 8px; }
 .finder input::placeholder { color: #4d6a73; }
-#list { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--foam); color: #0b2733; border-radius: 8px; box-shadow: 0 10px 30px #0008; max-height: 60vh; overflow: auto; }
+#list { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--foam); color: #0b2733; border-radius: 8px; box-shadow: 0 10px 30px #0008; max-height: min(55vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
 #list li { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; border-radius: 6px; cursor: pointer; }
 #list li[aria-selected=true] { background: #c5dde0; }
 #list small { color: #45626b; }
@@ -212,7 +212,7 @@ function suggest() {
   hits = search(CHARS.filter(c => !guesses.includes(c)), $('q').value);
   active = 0;
   $('list').replaceChildren(...hits.map(({ c, via }, i) => {
-    const li = el('li', { id: 'o' + i, onmousedown: e => e.preventDefault(), onclick: () => { guess(c); $('q').focus(); } },
+    const li = el('li', { id: 'o' + i, onclick: () => { guess(c); $('q').focus(); } },
       face(c), el('div', {}, c.name, ...(via ? [el('br'), el('small', { textContent: via })] : [])));
     li.setAttribute('role', 'option');
     return li;
@@ -220,6 +220,7 @@ function suggest() {
   const typed = $('q').value.trim();
   if (typed && !hits.length) $('list').append(el('li', { textContent: 'No unguessed character with that name.' }));
   $('list').hidden = !typed;
+  $('list').scrollTop = 0;
   $('q').setAttribute('aria-expanded', !!typed);
   mark();
 }
@@ -228,6 +229,7 @@ function mark() {
   if (hits.length) { $('q').setAttribute('aria-activedescendant', 'o' + active); $('o' + active).scrollIntoView({ block: 'nearest' }); }
   else $('q').removeAttribute('aria-activedescendant');
 }
+$('list').onmousedown = e => e.preventDefault(); // keep the list open while dragging its scrollbar
 $('q').oninput = suggest;
 $('q').onfocus = suggest;
 $('q').onblur = () => { $('list').hidden = true; $('q').setAttribute('aria-expanded', false); };

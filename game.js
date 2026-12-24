@@ -43,7 +43,7 @@ function dailyCharacter(chars, day) {
 }
 
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, '');
-function search(chars, query, limit = 8) {
+function search(chars, query) {
   const q = plain(query).trim();
   if (!q) return [];
   const rank = s => { const p = plain(s); return p === q ? 0 : p.startsWith(q) ? 1 : p.includes(' ' + q) ? 2 : p.includes(q) ? 3 : 9; };
@@ -51,7 +51,7 @@ function search(chars, query, limit = 8) {
     let score = rank(c.name), via = '';
     for (const a of c.aka) { const r = rank(a) + .5; if (r < score) { score = r; via = a; } }
     return { c, score, via };
-  }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).slice(0, limit);
+  }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
 if (typeof module !== 'undefined') module.exports = { compare, dayNumber, dailyCharacter, search, fmtBounty };
