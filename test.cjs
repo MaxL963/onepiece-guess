@@ -24,6 +24,10 @@ assert(get('Monkey D. Garp').known);
 for (const n of ['Z', 'Ain', 'Binz']) assert(!CHARS.some(c => c.name === n), n + ' is movie-only');
 for (const [d, n] of Object.entries(PINS)) assert.equal(dailyCharacter(CHARS, +d, PINS).name, n, 'locked daily');
 
+for (const [n, f] of [['Jaygarcia Saturn', 'Mythical Zoan'], ['Urouge', 'Paramecia'], ['Dalmatian', 'Zoan'], ['Laffitte', 'Unknown']]) assert.deepEqual(get(n).fruit, [f], n);
+assert.deepEqual(get('Figarland Shamrock').haki, ['Unknown']);
+assert(!CHARS.some(c => c.crew.some(x => /^(his|her|their) own/i.test(x))), 'two loners are not crewmates');
+
 // rules
 for (const c of CHARS) assert(compare(c, c, ARCS).every(x => x.result === 'hit'), c.name);
 const nz = row('Nami', 'Roronoa Zoro');
@@ -58,7 +62,8 @@ for (const [q, name] of [['zoro', 'Roronoa Zoro'], ['whitebeard', 'Edward Newgat
 assert.equal(search(CHARS, 'charlotte').length, CHARS.filter(c => [c.name, ...c.aka].some(n => /charlotte/i.test(n))).length, 'search shows every match');
 const s = search(CHARS, 's').map(x => x.c.name);
 assert.deepEqual([...s].sort(), CHARS.map(c => c.name).filter(n => /^s/i.test(n)).sort(), 'one letter: exactly the names leading with it');
-for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace'], ['law', 'Trafalgar D. Water Law'], ['tama', 'Kurozumi Tama'], ['kizaru', 'Borsalino'], ['mr. 3', 'Galdino'], ['s-hawk', 'S-Hawk']])
+for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace'], ['law', 'Trafalgar D. Water Law'], ['tama', 'Kurozumi Tama'], ['kizaru', 'Borsalino'], ['mr. 3', 'Galdino'], ['s-hawk', 'S-Hawk'],
+  ['monkey luffy', 'Monkey D. Luffy'], ['trafalgar law', 'Trafalgar D. Water Law'], ['gol roger', 'Gol D. Roger'], ['bonclay', 'Bentham'], ['mr2', 'Bentham'], ['otama', 'Kurozumi Tama'], ['greenbull', 'Aramaki'], ['keimi', 'Camie']])
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');

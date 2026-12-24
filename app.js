@@ -22,6 +22,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : word.endsWith('s') ? '
 const KEYS = ['daily', 'practice', 'stats', 'pool', 'log', 'prefs'];
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('wtp-' + k)) ?? d; } catch { return d; } },
+  round(k) { const s = store.get(k); return Array.isArray(s?.guesses) ? s : null; }, // damaged saves count as none
+  log() { const l = store.get('log'); return Array.isArray(l) ? l.filter(r => r?.name) : []; },
+  stats() { return { streak: 0, best: 0, ...store.get('stats') }; },
   set(k, v) { try { localStorage.setItem('wtp-' + k, JSON.stringify(v)); } catch {} },
   clear() { try { KEYS.forEach(k => localStorage.removeItem('wtp-' + k)); } catch {} },
 };
@@ -72,10 +75,10 @@ function start(m, fresh) {
   let s;
   if (mode === 'daily') {
     answer = dailyCharacter(CHARS, today, PINS);
-    s = store.get('daily');
+    s = store.round('daily');
     if (s?.day !== today) s = null;
   } else {
-    s = fresh ? null : store.get('practice');
+    s = fresh ? null : store.round('practice');
     answer = s && byName.get(s.answer);
     if (!answer) {
       s = null;
@@ -93,7 +96,7 @@ function start(m, fresh) {
 function finish(result) {
   over = result;
   if (mode === 'daily') {
-    const s = store.get('stats', { streak: 0, best: 0 });
+    const s = store.stats();
     s.streak = result === 'won' ? (s.last === today - 1 ? s.streak + 1 : 1) : 0;
     s.best = Math.max(s.best, s.streak); s.last = today;
     store.set('stats', s);
@@ -101,7 +104,7 @@ function finish(result) {
   record({ mode, day: today, name: answer.name, won: result === 'won', n: guesses.length });
 }
 // ponytail: keeps the last 1000 rounds; localStorage would hold far more if anyone gets there
-const record = r => store.set('log', [...store.get('log', []), r].slice(-1000));
+const record = r => store.set('log', [...store.log(), r].slice(-1000));
 
 function guess(c) {
   if (mode === 'daily' && today !== dayNumber()) { start('daily'); return say('A new day started, so here is a new character.'); }
@@ -117,8 +120,8 @@ function guess(c) {
   if (matchMedia('(max-width: 760px)').matches) (over ? $('end') : li).scrollIntoView({ block: 'center', behavior: prefs().motion ? 'smooth' : 'auto' });
 }
 async function newPractice(k = level()) {
-  const s = store.get('practice');
-  const busy = s && !s.over && s.guesses?.length;
+  const s = store.round('practice');
+  const busy = s && !s.over && s.guesses.length;
   if (busy && !await ask('Leave this round?', `You have ${plural(s.guesses.length, 'guess')} in your current practice round. Starting another level drops it.`, 'Start new round')) return false;
   store.set('pool', k);
   start('practice', true);
@@ -175,8 +178,9 @@ function untilMidnight() {
   const m = Math.max(1, Math.ceil((next - now) / 6e4));
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 }
+const clock = () => el('time', { textContent: untilMidnight() }); // kept current by the timer at the bottom
 function streak() { // a missed day ends the streak even before the next game
-  const s = store.get('stats', { streak: 0, best: 0 });
+  const s = store.stats();
   return { now: s.last >= dayNumber() - 1 ? s.streak : 0, best: s.best };
 }
 function render(fresh) {
@@ -199,7 +203,7 @@ function render(fresh) {
   $('end').replaceChildren(
     el('div', {},
       el('h2', { textContent: over === 'won' ? `Found in ${plural(n, 'guess')}` : `It was ${answer.name}` }),
-      el('p', { textContent: daily ? `Streak ${st.now}, best ${st.best}. Next character in ${untilMidnight()}.` : over === 'won' ? `${answer.name} is in your logbook.` : 'The trail went cold. Try another one.' })),
+      el('p', {}, ...(daily ? [`Streak ${st.now}, best ${st.best}. Next character in `, clock(), '.'] : [over === 'won' ? `${answer.name} is in your logbook.` : 'The trail went cold. Try another one.']))),
     el('nav', { ariaLabel: 'Next steps' },
       daily ? el('button', { className: 'btn gold', textContent: 'Play practice', onclick: () => location.hash = 'practice' })
         : el('button', { className: 'btn gold', textContent: 'Next character', onclick: () => { newPractice(); $('q').focus(); } }),
@@ -255,7 +259,11 @@ function refuse(text) {
 }
 $('list').onmousedown = $('go').onmousedown = e => e.preventDefault(); // keep the list open while scrolling it or pressing Guess
 $('list').onclick = e => { const o = e.target.closest('[role=option]'); if (o) guess(hits[+o.id.slice(1)].c); };
-$('q').oninput = $('q').onfocus = suggest;
+$('q').oninput = suggest;
+$('q').onfocus = () => {
+  suggest();
+  if (matchMedia('(max-height: 480px)').matches) $('finder').scrollIntoView(); // phone held sideways: make room for the list
+};
 $('q').onclick = () => { if ($('list').hidden) suggest(); };
 $('q').onblur = closeList;
 $('q').onkeydown = e => {
@@ -276,12 +284,12 @@ $('finder').onsubmit = e => {
   else refuse(typed ? noMatch(typed) : 'Type a name or pick someone from the list first.');
 };
 $('giveUp').onclick = async () => {
-  if (await ask('Give up?', mode === 'daily' ? 'This shows the answer and ends your daily streak.' : 'This shows the answer and ends the round.', 'Show the answer')) { finish('lost'); save(); render(); }
+  if (await ask('Give up?', mode === 'daily' ? 'This shows the answer and ends your daily streak.' : 'This shows the answer and ends the round.', 'Show the answer') && !over) { finish('lost'); save(); render(); }
 };
 
 // ---------- home, logbook, settings ----------
 function totals() {
-  const log = store.get('log', []), won = log.filter(r => r.won);
+  const log = store.log(), won = log.filter(r => r.won);
   return { log, won, avg: won.length ? (won.reduce((s, r) => s + r.n, 0) / won.length).toFixed(1) : '-' };
 }
 function figures() {
@@ -289,9 +297,9 @@ function figures() {
   return pairs('figures', [['Daily streak', s.now, 'streak'], ['Best streak', s.best], ['Found', t.won.length], ['Average guesses', t.avg]]);
 }
 function drawHome() {
-  const d = store.get('daily'), live = d?.day === dayNumber() ? d : null;
+  const d = store.round('daily'), live = d?.day === dayNumber() ? d : null;
   $('hDaily').textContent = live?.over ? "Today's result" : live?.guesses.length ? "Continue today's daily" : "Play today's daily";
-  $('hDailyNote').textContent = live?.over ? `Next in ${untilMidnight()}` : live?.guesses.length ? `${plural(live.guesses.length, 'guess')} so far` : `Character #${dayNumber() + 1}`;
+  $('hDailyNote').replaceChildren(...(live?.over ? ['Next in ', clock()] : [live?.guesses.length ? `${plural(live.guesses.length, 'guess')} so far` : `Character #${dayNumber() + 1}`]));
   $('hStats').replaceChildren(figures(), totals().log.length
     ? el('a', { href: '#logbook', textContent: 'Open your logbook' })
     : el('p', { className: 'lead', textContent: 'Finish a round and your results start here.' }));
@@ -332,8 +340,11 @@ const PAGES = {
   settings: ['settings', () => { $('sReset').textContent = 'Delete progress'; $('sReset').disabled = false; }],
 };
 const page = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+let shownDay;
 function route() {
   const name = page(), [view, draw] = PAGES[name];
+  shownDay = dayNumber();
+  if ($('ask').open) $('ask').close(''); // Back button while a question is open means no
   document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
   document.querySelectorAll('.nav nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.title = name === 'home' ? 'MaxDle' : `${name[0].toUpperCase() + name.slice(1)} | MaxDle`;
@@ -345,7 +356,7 @@ function route() {
 for (const [k, l] of Object.entries(LEVELS)) {
   const n = inLevel(k).length;
   $('hLevels').append(el('button', { onclick: async () => {
-    const s = store.get('practice');
+    const s = store.round('practice');
     if (k !== level() || s?.over) { if (!await newPractice(k)) return; }
     location.hash = 'practice';
   } }, el('b', { textContent: l.name }), el('small', { textContent: `${n} characters` }), el('small', { textContent: l.note })));
@@ -362,7 +373,7 @@ $('legend').append(...[
 ].map(([v, r, t]) => el('li', {}, tile('', v, r), t)));
 
 // A daily finished before the logbook existed still counts.
-const old = store.get('daily');
+const old = store.round('daily');
 if (old?.over && !store.get('log')) record({ mode: 'daily', day: old.day, name: dailyCharacter(CHARS, old.day, PINS).name, won: old.over === 'won', n: old.guesses.length });
 
 $('skip').onclick = e => { e.preventDefault(); $('main').focus(); };
@@ -371,5 +382,15 @@ document.addEventListener('visibilitychange', () => { // came back after midnigh
 });
 new IntersectionObserver(([e]) => e.target.classList.toggle('off', !e.isIntersecting)).observe(document.querySelector('.scene'));
 addEventListener('hashchange', route);
+// Another tab saved something: show it here too, so tabs never overwrite each other or count a win twice.
+addEventListener('storage', e => {
+  const p = page();
+  if (e.key === 'wtp-prefs') applyPrefs();
+  else if (p === 'home' || p === 'logbook' || !e.key || e.key === 'wtp-' + p) PAGES[p][1]();
+});
+setInterval(() => {
+  document.querySelectorAll('time').forEach(t => t.textContent = untilMidnight());
+  if (shownDay !== dayNumber() && (page() === 'home' || page() === 'daily' && over)) route();
+}, 15000);
 applyPrefs();
 route();

@@ -85,7 +85,15 @@ const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCas
 function search(chars, query) {
   const q = plain(query).trim();
   if (!q) return [];
-  const rank = s => { const p = plain(s); return p === q ? 0 : p.startsWith(q) ? 1 : q.length > 1 && p.includes(' ' + q) ? 2 : 9; };
+  const parts = q.split(/ +/), joined = parts.join('');
+  const rank = s => {
+    const p = plain(s), words = p.split(/ +/);
+    if (p === q) return 0;
+    if (p.startsWith(q)) return 1;
+    if (q.length > 1 && p.includes(' ' + q)) return 2;
+    if (parts.length > 1 && parts.every(x => words.some(w => w.startsWith(x)))) return 3; // "monkey luffy"
+    return joined.length > 2 && words.some((_, i) => words.slice(i).join('').startsWith(joined)) ? 3 : 9; // "bonclay"
+  };
   return chars.map(c => {
     let score = rank(c.name), via = '';
     if (q.length > 1) for (const a of c.aka) { const r = rank(a) + .5; if (r < score) { score = r; via = a; } }

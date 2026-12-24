@@ -97,13 +97,13 @@ const arcs = [...raw.arcs.matchAll(/^====\[\[(.+?) Arc\]\]====[\s\S]*?Arc Chapte
 const arcOf = ch => arcs.findLastIndex(a => a.start <= ch);
 
 // Titles and alliances are not crews; using them would make strangers "match".
-const NOT_CREWS = /^(Four Emperors|Seven Warlords of the Sea|Clan of D\.|Straw Hat Grand Fleet|Ninja-Pirate-Mink-Samurai Alliance|Worst Generation|Criminal brand)/;
+const NOT_CREWS = /^(Four Emperors|Seven Warlords of the Sea|Clan of D\.|Straw Hat Grand Fleet|Ninja-Pirate-Mink-Samurai Alliance|Worst Generation|Criminal brand|(his|her|their) own )/i;
 const people = new Set(raw.pages.map(p => p.title)); // a person is not a crew
 function affiliations(s, self) {
   const list = split(s).map(x => ({
     former: /\(.*(former|defected|resigned|disbanded|revoked|temporary|espionage)/i.test(x),
     name: x.replace(/\s*\(.*$/, '').replace(/ \d+\w\w Division$/, '').replace(/^Marines? .*(Branch|Corps|Headquarters).*$/, 'Marines')
-      .replace(/^Charlotte Family$/, 'Big Mom Pirates').trim(),
+      .replace(/^Charlotte Family$/, 'Big Mom Pirates').replace(/^Subordinate of/, 'Subordinates of').trim(),
   })).filter(x => x.name && !NOT_CREWS.test(x.name) && x.name !== self && !people.has(x.name));
   list.sort((a, b) => a.former - b.former);
   return [...new Set(list.map(x => x.name))];
@@ -115,14 +115,22 @@ function height(s = '') {
   return best ? Math.round(parseFloat(best.m[1].replace(/,/g, '')) * (best.m[2] === 'm' ? 100 : 1)) : null;
 }
 
-const fruits = f => [...new Set([f.dftype, f.dftype2].filter(Boolean).flatMap(split)
-  .map(t => t.match(/((Mythical|Ancient) )?Zoan|Paramecia|Logia/)?.[0] || 'Unknown'))];
+const TYPE = /((Mythical|Ancient) )?Zoan|Paramecia|Logia/;
+function fruits(f, cats) {
+  const listed = [f.dftype, f.dftype2].filter(Boolean).flatMap(split).map(t => t.match(TYPE)?.[0] || 'Unknown');
+  if (listed.length) return [...new Set(listed)];
+  // Some infoboxes omit the fruit (Five Elders, Urouge) and only the page categories mention it.
+  const tags = cats.filter(c => /Devil Fruit Users$/.test(c) && !/^Non-Canon/.test(c));
+  const types = [...new Set(tags.map(c => c.match(TYPE)?.[0]).filter(Boolean))];
+  const exact = types.filter(t => t !== 'Zoan' || !types.some(x => / Zoan$/.test(x)));
+  return exact.length ? exact : tags.length ? ['Unknown'] : [];
+}
 
 const FIXES = { // wiki infobox lists the pre-reveal type first
   'Monkey D. Luffy': { fruit: ['Mythical Zoan'] },
 };
 const NICKNAMES = { // searchable names the wiki infobox lacks
-  Bentham: ['Mr. 2 Bon Clay'], Usopp: ['God Usopp'], Hatchan: ['Octopus Hachi'], 'Kurozumi Tama': ['O-Tama'], Franky: ['Cutty Flam'],
+  Bentham: ['Mr. 2 Bon Clay'], Usopp: ['God Usopp'], Hatchan: ['Octopus Hachi'], 'Kurozumi Tama': ['O-Tama'], Franky: ['Cutty Flam'], Camie: ['Keimi'], Aramaki: ['Greenbull'],
 };
 const HAKI = { Armament: 'Armament Haki Users', Observation: 'Observation Haki Users', Conqueror: 'Supreme King Haki Users' };
 
@@ -143,15 +151,16 @@ for (const p of raw.pages) {
   if (!debut || !f.img) continue;
   const name = p.title.replace(/^Vegapunk\//, '').replace(/ \(.*\)$/, '');
   const bounty = f.bounty === undefined ? 0 : +(f.bounty.match(/\d[\d,]*/)?.[0].replace(/,/g, '')) || null;
+  const haki = Object.keys(HAKI).filter(k => p.cats.includes(HAKI[k]));
   const c = {
     name,
     aka: [...new Set([...(NICKNAMES[name] || []), ...split(f.ename), ...split(f.epithet), ...split(f.alias)]
-      .map(x => x.replace(/\s*\(.*$/, '').replace(/["“”]/g, '').trim()).filter(x => x && x !== name && x.length < 40))],
+      .map(x => x.replace(/^\w+: /, '').replace(/\s*[(（].*$/, '').replace(/["“”]/g, '').trim()).filter(x => x && x !== name && x.length < 40))],
     img: f.img.replace(/\/revision\/latest.*/, '/revision/latest/scale-to-width-down/160'),
     gender: p.cats.includes('Female Characters') ? 'Female' : p.cats.includes('Male Characters') ? 'Male' : 'Other / unknown',
     crew: affiliations(f.affiliation, name),
-    fruit: fruits(f),
-    haki: Object.keys(HAKI).filter(k => p.cats.includes(HAKI[k])),
+    fruit: fruits(f, p.cats),
+    haki: haki.length || !p.cats.includes('Haki Users') ? haki : ['Unknown'], // has Haki, type not shown yet
     bounty,
     height: height(f.height),
     origin: [f.origin?.replace(/\s*[(;].*$/, '') || 'Unknown', f.origin?.match(/\(([^)]+)\)/)?.[1] || ''],
