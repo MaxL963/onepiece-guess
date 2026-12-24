@@ -1,0 +1,73 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[A-Z]{4}$/)",
+        ".write": "$code.matches(/^[A-Z]{4}$/) && newData.exists() && (!data.exists() || data.child('made').val() < now - 86400000)",
+        ".validate": "newData.hasChildren(['made', 'game', 'level'])",
+        "made": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "game": { ".validate": "newData.val() === 'op' || newData.val() === 'mcu'" },
+        "mode": { ".validate": "newData.val() === 'race' || newData.val() === 'minute'" },
+        "level": { ".validate": "newData.val() === 'known' || newData.val() === 'mid' || newData.val() === 'all'" },
+        "round": {
+          ".write": "data.exists() ? newData.child('n').val() === data.child('n').val() + 1 : newData.child('n').val() === 1",
+          ".validate": "newData.hasChildren(['n', 'at', 'turn'])",
+          "n": { ".validate": "newData.isNumber()" },
+          "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "answer": { ".validate": "newData.isString() && newData.val().length < 100" },
+          "turn": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "players": {
+          "$slot": {
+            ".write": "newData.exists() && (!data.exists() || newData.child('id').val() === data.child('id').val() || data.child('seen').val() < now - 600000)",
+            ".validate": "$slot.matches(/^p[0-7]$/) && newData.hasChildren(['id', 'name', 'seen'])",
+            "id": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "seen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "points": { ".validate": "newData.isNumber() && newData.val() < 10000" },
+            "n": { ".validate": "newData.isNumber()" },
+            "state": { ".validate": "newData.val() === 'play' || newData.val() === 'won' || newData.val() === 'lost' || newData.val() === 'over'" },
+            "count": { ".validate": "newData.isNumber()" },
+            "guesses": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+            "done": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "keys": {
+      "$id": {
+        ".write": "$id.length >= 16 && $id.length <= 40 && newData.exists() && (!data.exists() || newData.child('key').val() === data.child('key').val())",
+        ".validate": "newData.hasChildren(['key', 't', 'name'])",
+        "key": { ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 40" },
+        "t": { ".validate": "newData.val() === now" },
+        "name": { ".validate": "newData.isString() && newData.val().length <= 32 && newData.parent().parent().parent().child('names').child(newData.val()).val() === $id" },
+        "$other": { ".validate": false }
+      }
+    },
+    "names": {
+      "$name": {
+        ".read": true,
+        ".write": "newData.exists() && (!data.exists() || data.val() === newData.val() || root.child('keys').child(data.val()).child('name').val() !== $name || root.child('keys').child(data.val()).child('t').val() < now - 7776000000)",
+        ".validate": "newData.isString() && newData.parent().parent().child('keys').child(newData.val()).child('name').val() === $name && newData.parent().parent().child('keys').child(newData.val()).child('t').val() === now"
+      }
+    },
+    "scores": {
+      ".read": "query.limitToLast != null && query.limitToLast <= 50",
+      ".indexOn": ["wins", "rounds", "guesses"],
+      "$id": {
+        ".read": true,
+        ".write": "newData.exists() && newData.parent().parent().child('keys').child($id).child('t').val() === now && (!data.exists() || data.child('at').val() < now - 5000)",
+        ".validate": "newData.hasChildren(['name', 'rounds', 'wins', 'guesses', 'at'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16 && newData.val().toLowerCase() === newData.parent().parent().parent().child('keys').child($id).child('name').val()" },
+        "rounds": { ".validate": "newData.val() === (data.exists() ? data.val() : 0) + 1" },
+        "wins": { ".validate": "newData.val() === (data.exists() ? data.val() : 0) || newData.val() === (data.exists() ? data.val() : 0) + 1" },
+        "guesses": { ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 300" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { ARCS, CHARS, PINS } = require('./data.js');
 const MCU = require('./mcu.js');
 const QUOTES = require('./quotes.js');
-const { CLUES, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
+const { CLUES, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, names, search } = require('./game.js');
 const OP = { clues: CLUES.op, steps: ARCS };
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), OP).map(x => [x.label, x.result]));
@@ -135,7 +135,39 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
+
+// one-minute mode: what counts as naming someone
+{
+  const known = { op: CHARS.filter(c => c.known), mcu: MCU.CHARS.filter(c => c.known) };
+  const says = (g, name, typed) => names(known[g].find(c => c.name === name) || assert.fail(name), typed, known[g]);
+  for (const [g, name, ...ok] of [['op', 'Monkey D. Luffy', 'luffy', 'Monkey Luffy', 'lufy', 'monkey d luffy'], ['op', 'Roronoa Zoro', 'ZORO', 'roronoa', 'roronoa zorro'], ['op', 'Donquixote Doflamingo', 'doflamingo', 'dofflamingo'], ['op', 'Edward Newgate', 'whitebeard'],
+    ['mcu', 'Iron Man', 'ironman', 'tony stark', 'tony'], ['mcu', 'Spider-Man', 'spiderman', 'spider man', 'peter parker'], ['mcu', "T'Challa", 'tchalla', 'black panther'], ['mcu', 'Hulk', 'bruce banner', 'hulk']])
+    for (const t of ok) assert(says(g, name, t), t + ' names ' + name);
+  for (const [g, name, ...no] of [['op', 'Monkey D. Luffy', 'monkey', 'd', 'boy', 'garp', 'x', 'Monkey D. Garp'], ['op', 'Nami', 'sanji', 'name'], ['mcu', 'Iron Man', 'man', 'iron', 'ant-man'], ['mcu', 'Hulk', 'she-hulk'], ['mcu', 'She-Hulk', 'hulk'], ['mcu', 'Thor', 'the', '...']])
+    for (const t of no) assert(!says(g, name, t), t + ' does not name ' + name);
+  for (const g in known) for (const c of known[g]) assert(names(c, c.name, known[g]), c.name);
+  assert.deepEqual(shuffled(CHARS, 5).slice(0, 9), shuffled([...CHARS].reverse(), 5).slice(0, 9), 'same order for everyone');
+}
+
+// rooms
+{
+  const { applyChange, standings } = require('./room.js');
+  const P = (id, seen, more) => ({ id, name: id, seen, points: 0, ...more });
+  let t = applyChange(null, '/', { made: 1, round: { n: 2, answer: 'x', turn: 1 }, players: { p0: P('a', 1000), p1: P('b', 200000, { points: 3 }) } });
+  t = applyChange(t, '/players/p2', P('c', 199000, { n: 2, state: 'won', count: 5, done: 60 }));
+  t = applyChange(t, '/', { 'players/p1/n': 2, 'players/p1/state': 'won', 'players/p1/count': 9, 'players/p1/done': 50 }, true);
+  let s = standings(t);
+  assert.deepEqual([s.host.id, s.winner.id, s.winner.points, s.players.map(p => p.id).join('')], ['b', 'b', 4, 'bc'], 'host is the first one online, winner the first one done');
+  t = applyChange(t, '/round', { n: 3, answer: 'y', turn: 1 });
+  s = standings(t);
+  assert.deepEqual([s.winner, s.players[0].count, s.players[0].points], [undefined, 0, 3], 'a new round forgets old results');
+  assert.equal(applyChange(t, '/players/p1', null).players.p1, undefined);
+  const m = { mode: 'minute', round: { n: 1, at: 0 }, players: { p0: P('a', 9, { n: 1, state: 'over', count: 4, done: 50 }), p1: P('b', 9, { n: 1, state: 'over', count: 4, done: 40 }), p2: P('c', 9, { n: 1, state: 'over', count: 1, done: 1 }) } };
+  assert.deepEqual([standings(m, 63000).winner, standings(m, 64000).winner.id], [undefined, 'b'], 'most names once time is up, ties to the faster');
+  assert.equal(standings(null).host, undefined);
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync('firebase-rules.json', 'utf8')).rules).join(), 'rooms,keys,names,scores', 'nothing else is open');
+}
+for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'room.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

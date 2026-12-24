@@ -8,13 +8,14 @@
 <meta name="theme-color" content="#0a2238">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=3f668085">
+<link rel="stylesheet" href="style.css?v=877ae2df">
 </head>
 <body>
 <svg hidden>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6"/></symbol>
   <symbol id="i-daily" viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0112 0M12 4v4M4 10l2 1.500M20 10l-2 1.500M7 22h10"/></symbol>
   <symbol id="i-practice" viewBox="0 0 24 24"><path d="M12 8v13M4 13c0 5 4 8 8 8s8-3 8-8M8 11h8"/><circle cx="12" cy="5.500" r="2.500"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500M15.500 4.800a3.500 3.500 0 010 6.400M18 14.300c2.200.9 3.500 3 3.500 5.700"/></symbol>
   <symbol id="i-logbook" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 8h6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
 </svg>
@@ -30,6 +31,7 @@
       <a href="#home" data-page="home"><svg><use href="#i-home"/></svg>Home</a>
       <a href="#daily" data-page="daily"><svg><use href="#i-daily"/></svg>Daily</a>
       <a href="#practice" data-page="practice"><svg><use href="#i-practice"/></svg>Practice</a>
+      <a href="#friends" data-page="friends"><svg><use href="#i-friends"/></svg>Friends</a>
       <a href="#logbook" data-page="logbook"><svg><use href="#i-logbook"/></svg>Logbook</a>
       <a href="#settings" data-page="settings"><svg><use href="#i-settings"/></svg>Settings</a>
     </nav>
@@ -104,6 +106,8 @@
         <a class="play" href="#daily" data-page="daily"><b id="hDaily"></b><span id="hDailyNote"></span></a>
         <h2>Endless practice</h2>
         <div class="levels" id="hLevels"></div>
+        <h2>Play with friends</h2>
+        <div class="levels"><button id="hFriends"><b>Create or join a room</b><small>Up to 8 players</small></button><button id="hLeaders"><b>Global leaderboard</b></button></div>
       </div>
     </div>
     <div class="deck">
@@ -118,12 +122,16 @@
     </div>
   </section>
 
-  <!-- Play: daily and practice share this view -->
-  <section data-view="play" class="play-view" hidden>
+  <!-- Play: daily, practice and rooms share this view -->
+  <section data-view="play" class="play-view" id="play" hidden>
     <div class="play-head">
       <div><h1 id="pTitle"></h1><p id="status" role="status"></p></div>
       <fieldset class="seg" id="poolBox"><legend class="sr">Practice level</legend></fieldset>
       <button class="btn quiet" id="giveUp">Give up</button>
+      <section class="room" id="room" aria-label="Players" hidden>
+        <ol id="racers"></ol>
+        <div><button class="btn gold" id="roomNext" hidden></button><p id="roomNote" role="status"></p><button class="btn" id="roomLink">Copy invite link</button><button class="btn quiet" id="roomLeave">Leave room</button></div>
+      </section>
     </div>
 
     <form class="finder" id="finder" autocomplete="off">
@@ -134,7 +142,21 @@
 
     <section id="hints" class="hints" aria-label="Hints" aria-live="polite" tabindex="-1"></section>
 
+    <section id="minute" class="minute" aria-label="Who is this?" hidden>
+      <div class="photo" id="mPic"></div>
+      <div>
+        <p class="clock"><b id="mClock" role="timer"></b><span id="mCount"></span></p>
+        <form id="mForm" autocomplete="off">
+          <input id="mName" type="text" aria-label="Who is this?" placeholder="Type the name, then press Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button class="btn gold">Guess</button><button class="btn" type="button" id="mSkip">Skip</button>
+        </form>
+        <p id="mSay" role="status"></p>
+      </div>
+    </section>
+
     <section id="end" class="result" aria-live="polite" hidden></section>
+
+    <ul id="mSeen" class="found-list" aria-label="Characters in this round" hidden></ul>
 
     <aside id="poster" class="poster" aria-label="What you know so far"></aside>
 
@@ -144,6 +166,37 @@
       <div class="cols" id="cols" aria-hidden="true"></div>
       <ol id="board" aria-label="Your guesses, newest first"></ol>
     </div>
+  </section>
+
+  <!-- Friends: make or join a room. The race itself uses the play view -->
+  <section data-view="friends" class="page narrow friends" hidden>
+    <h1>Play with friends</h1>
+    <p class="lead">Make a room, send the link, and play the same round at the same time.</p>
+    <p id="fStatus" class="warn" role="alert"></p>
+    <label class="field">Your name<input id="fName" type="text" maxlength="16" autocomplete="nickname" required></label>
+    <form id="fCreate">
+      <h2>Create a room</h2>
+      <fieldset class="modes" id="fModes"><legend class="sr">Game mode</legend>
+        <label><input type="radio" class="sr" name="fMode" value="race" checked><b>First to find</b><small>One mystery character with clues. The first to name it wins.</small></label>
+        <label><input type="radio" class="sr" name="fMode" value="minute"><b>One minute</b><small>Name the characters in the pictures. The most names in 60 seconds wins.</small></label>
+      </fieldset>
+      <fieldset class="seg" id="fGames"><legend class="sr">Choose a game</legend></fieldset>
+      <fieldset class="seg" id="fLevels"><legend class="sr">Level</legend></fieldset>
+      <button class="btn gold">Create a room</button>
+    </form>
+    <form id="fJoin">
+      <h2>Join a room</h2>
+      <label class="field">Room code<input id="fCode" type="text" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
+      <button class="btn gold">Join</button>
+    </form>
+  </section>
+
+  <!-- Leaderboard: rounds played in rooms, by everyone -->
+  <section data-view="leaders" class="page narrow" hidden>
+    <h1>Global leaderboard</h1>
+    <p class="lead">Everyone who plays in rooms. Rounds with at least two players count.</p>
+    <fieldset class="seg" id="lSort"><legend class="sr">Sort by</legend></fieldset>
+    <div id="lTable" aria-live="polite"></div>
   </section>
 
   <!-- Logbook: this player's own records -->
@@ -158,7 +211,10 @@
     <h1>Settings</h1>
     <label class="opt"><span><b>Animations</b>Tile flips, reveals and the moving scenery.</span><input type="checkbox" role="switch" id="sMotion"></label>
     <label class="opt"><span><b>Clue summary</b>The wanted poster or case file that sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
-    <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streaks and logbooks for every game from this browser.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
+    <div class="opt"><span><b>Move to another device</b>Copy your code here and paste it on the other device to keep your name and leaderboard scores. Keep it private: anyone who has it can play as you.</span><button class="btn quiet" id="sCopy">Copy code</button></div>
+    <form class="opt move" id="sMove" autocomplete="off"><label class="field">Code from another device<input id="sCode" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" required></label><button class="btn quiet">Use code</button></form>
+    <p id="sSay" role="status"></p>
+    <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streaks and logbooks for every game from this browser. Your name and leaderboard scores stay.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
   </section>
 </main>
 
@@ -171,13 +227,14 @@
   </form>
 </dialog>
 
-<script src="lang.js?v=feef76ba"></script>
+<script src="lang.js?v=9946724e"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
 <script>if (lang === 'th') document.write('<script src="quotes-th.js?v=57d0986b"><\/script>'); // big, so only for Thai</script>
-<script src="game.js?v=210ec17b"></script>
+<script src="game.js?v=3b961905"></script>
 <script src="morph.js?v=56bdbf85"></script>
-<script src="app.js?v=233765a1"></script>
+<script src="room.js?v=ee46f309"></script>
+<script src="app.js?v=fd27ec2f"></script>
 </body>
 </html>

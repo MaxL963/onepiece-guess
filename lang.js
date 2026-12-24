@@ -13,7 +13,10 @@ const TH = {
   'Your own results, saved in this browser.': 'ผลการเล่นของคุณ บันทึกไว้ในเบราว์เซอร์นี้',
   Animations: 'ภาพเคลื่อนไหว', 'Tile flips, reveals and the moving scenery.': 'การพลิกช่อง การเฉลย และฉากที่เคลื่อนไหว',
   'Clue summary': 'สรุปคำใบ้', 'The wanted poster or case file that sums up what your guesses prove. Turn it off for a harder game.': 'ใบประกาศจับหรือแฟ้มคดีที่สรุปสิ่งที่รู้จากการทาย ปิดได้ถ้าอยากให้ยากขึ้น',
-  'Saved progress': 'ข้อมูลที่บันทึกไว้', 'Deletes your rounds, streaks and logbooks for every game from this browser.': 'ลบรอบที่เล่น สถิติต่อเนื่อง และบันทึกของทุกเกมออกจากเบราว์เซอร์นี้',
+  'Saved progress': 'ข้อมูลที่บันทึกไว้', 'Deletes your rounds, streaks and logbooks for every game from this browser. Your name and leaderboard scores stay.': 'ลบรอบที่เล่น สถิติต่อเนื่อง และบันทึกของทุกเกมออกจากเบราว์เซอร์นี้ ชื่อและคะแนนอันดับทั่วโลกยังอยู่',
+  'Move to another device': 'ย้ายไปเครื่องอื่น', 'Copy your code here and paste it on the other device to keep your name and leaderboard scores. Keep it private: anyone who has it can play as you.': 'คัดลอกรหัสจากเครื่องนี้ไปวางในเครื่องใหม่ จะได้ชื่อและคะแนนอันดับทั่วโลกเดิม ห้ามส่งให้คนอื่น เพราะใครมีรหัสนี้ก็เล่นเป็นคุณได้',
+  'Copy code': 'คัดลอกรหัส', 'Code from another device': 'รหัสจากเครื่องอื่น', 'Use code': 'ใช้รหัส', 'Pick a name on the Friends page first.': 'ไปตั้งชื่อที่หน้าเพื่อนก่อน', 'Copied. Paste it in Settings on the other device.': 'คัดลอกแล้ว เอาไปวางในหน้าตั้งค่าของอีกเครื่อง',
+  "That code doesn't work. Copy a new one on the other device.": 'รหัสนี้ใช้ไม่ได้ ลองคัดลอกใหม่จากอีกเครื่อง', 'Play as {0}?': 'เล่นเป็น {0} ไหม?', 'This browser stops being {0}. Copy its code first if you want to come back to it.': 'เบราว์เซอร์นี้จะไม่ได้เป็น {0} อีก ถ้าอยากกลับมาใช้ ให้คัดลอกรหัสเก็บไว้ก่อน', 'Done. You now play as {0}.': 'เรียบร้อย ตอนนี้คุณเล่นเป็น {0}',
   'Delete progress': 'ลบข้อมูล', Deleted: 'ลบแล้ว', Cancel: 'ยกเลิก',
 
   // games and levels
@@ -44,6 +47,24 @@ const TH = {
   'You already guessed {0}.': 'ทาย {0} ไปแล้ว', 'No character matches "{0}". Try a first name, last name or nickname.': 'ไม่พบ "{0}" ลองพิมพ์ชื่อ นามสกุล หรือฉายาเป็นภาษาอังกฤษ',
   'Type a name or pick someone from the list first.': 'พิมพ์ชื่อหรือเลือกจากรายชื่อก่อน',
   'Give up?': 'ยอมแพ้ไหม?', 'This shows the answer and ends your daily streak.': 'จะเฉลยคำตอบ และสถิติต่อเนื่องรายวันจะสิ้นสุด', 'This shows the answer and ends the round.': 'จะเฉลยคำตอบและจบรอบนี้', 'Show the answer': 'ดูเฉลย',
+
+  // friends
+  Friends: 'เพื่อน', 'Play with friends': 'เล่นกับเพื่อน', 'Create or join a room': 'สร้างหรือเข้าห้อง', 'Up to 8 players': 'สูงสุด 8 คน', Players: 'ผู้เล่น',
+  'Make a room, send the link, and play the same round at the same time.': 'สร้างห้อง ส่งลิงก์ให้เพื่อน แล้วเล่นรอบเดียวกันพร้อมกัน',
+  'Your name': 'ชื่อของคุณ', 'Room code': 'รหัสห้อง', 'Join a room': 'เข้าห้อง', Join: 'เข้าห้อง', 'Create a room': 'สร้างห้อง', Level: 'ระดับ',
+  'Room {0}': 'ห้อง {0}', 'Connecting...': 'กำลังเชื่อมต่อ...', 'Start the race': 'เริ่มแข่ง', 'Next round': 'รอบต่อไป', 'Copy invite link': 'คัดลอกลิงก์ชวนเพื่อน', 'Leave room': 'ออกจากห้อง',
+  'Send the link to your friends, then start.': 'ส่งลิงก์ให้เพื่อน แล้วกดเริ่ม', 'Waiting for {0} to start.': 'รอ {0} กดเริ่ม', 'Connection lost. Trying again...': 'การเชื่อมต่อหลุด กำลังลองใหม่...',
+  Away: 'ไม่อยู่', 'Gave up': 'ยอมแพ้', Host: 'หัวห้อง', Ready: 'พร้อม', ' (you)': ' (คุณ)', '# point': '{0} แต้ม', '# player': '{0} คน',
+  '{0} found it first. You can keep going or give up.': '{0} ทายถูกก่อนแล้ว จะเล่นต่อหรือยอมแพ้ก็ได้', '{0} was first.': '{0} ทายถูกเป็นคนแรก', 'You were first. One point for you!': 'คุณทายถูกคนแรก ได้ 1 แต้ม!', 'Nobody has found it yet.': 'ยังไม่มีใครทายถูก',
+  'Start the next round?': 'เริ่มรอบต่อไปไหม?', 'Still searching: {0}. Their round ends now.': 'ยังทายอยู่ {0} รอบของพวกเขาจะจบทันที',
+  'That room does not exist or has closed.': 'ไม่มีห้องนี้ หรือห้องปิดไปแล้ว', 'That room is full.': 'ห้องเต็มแล้ว', 'Someone already uses that name. Pick another one.': 'ชื่อนี้มีคนใช้แล้ว ลองชื่ออื่น', 'Names can\'t contain . $ # [ ] or /': 'ชื่อใช้ . $ # [ ] หรือ / ไม่ได้', "That didn't work. Check your connection and try again.": 'ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
+  'Your game is out of date. Reload the page.': 'เกมเป็นเวอร์ชันเก่า โหลดหน้านี้ใหม่',
+
+  'Game mode': 'โหมดเกม', 'First to find': 'แข่งทายเร็วสุด', 'One mystery character with clues. The first to name it wins.': 'ตัวละครปริศนาหนึ่งตัวพร้อมคำใบ้ ใครทายถูกก่อนชนะ',
+  'One minute': '1 นาที', 'Name the characters in the pictures. The most names in 60 seconds wins.': 'ดูรูปแล้วตอบว่าคือใคร ใครตอบถูกเยอะสุดใน 60 วินาทีชนะ',
+  'Who is this?': 'นี่คือใคร?', 'Type the name, then press Enter': 'พิมพ์ชื่อภาษาอังกฤษ แล้วกด Enter', Skip: 'ข้าม', 'Get ready': 'เตรียมตัว', 'Not {0}. Try again or skip.': 'ไม่ใช่ {0} ลองใหม่หรือกดข้าม', 'That was {0}.': 'นั่นคือ {0}',
+  'Characters in this round': 'ตัวละครในรอบนี้', 'Time is up.': 'หมดเวลาแล้ว', 'You named {0}': 'คุณตอบถูก {0} ตัว', 'Nobody scored this round.': 'รอบนี้ไม่มีใครได้คะแนน', 'You won. One point for you!': 'คุณชนะ ได้ 1 แต้ม!', '{0} won with {1}.': '{0} ชนะ ตอบถูก {1} ตัว', '# name': 'ถูก {0} ตัว',
+  'Global leaderboard': 'อันดับทั่วโลก', 'Everyone who plays in rooms. Rounds with at least two players count.': 'ทุกคนที่เล่นในห้อง นับเฉพาะรอบที่มีผู้เล่นอย่างน้อย 2 คน', 'Sort by': 'เรียงตาม', Wins: 'ชนะ', Rounds: 'เล่น (รอบ)', Guesses: 'เดา (ครั้ง)', Name: 'ชื่อ', 'Loading...': 'กำลังโหลด...', 'Nobody is here yet. Play a round with a friend to be the first.': 'ยังไม่มีใครในตาราง เล่นกับเพื่อนสักรอบเพื่อเป็นคนแรก',
 
   // home and logbook
   'Daily streak': 'ต่อเนื่อง (วัน)', 'Best streak': 'ต่อเนื่องสูงสุด', Found: 'ทายถูก', 'Average guesses': 'ทายเฉลี่ย',

@@ -1,8 +1,8 @@
 // MaxDle interface. Rules live in game.js, characters in data.js (One Piece) and mcu.js.
 const $ = id => document.getElementById(id);
-if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof QUOTES === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined') {
+if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof QUOTES === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined' || typeof room === 'undefined') {
   $('broken').hidden = false;
-  throw Error('data.js, mcu.js, quotes.js, game.js or morph.js did not load');
+  throw Error('data.js, mcu.js, quotes.js, game.js, morph.js or room.js did not load');
 }
 
 // Everything that differs between games. To add one: build its data file, give it clues in game.js, and list it here.
@@ -38,8 +38,8 @@ const EMOJI = { hit: '🟩', near: '🟨', miss: '⬛', up: '🔼', down: '🔽'
 const plural = (n, word) => lang === 'th' ? tr('# ' + word, n) : `${n} ${word}${n === 1 ? '' : word.endsWith('s') ? 'es' : 's'}`;
 
 // ---------- storage (keys kept from the first version, so saved games carry over) ----------
-const KEYS = ['daily', 'practice', 'stats', 'pool', 'log'];
-const keyOf = k => (k === 'prefs' ? 'wtp-' : G.store) + k; // settings are shared by all games
+const KEYS = ['daily', 'practice', 'room', 'stats', 'pool', 'log'];
+const keyOf = k => (k === 'prefs' || k === 'me' ? 'wtp-' : G.store) + k; // settings are shared by all games
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(keyOf(k))) ?? d; } catch { return d; } },
   round(k) { const s = store.get(k); return Array.isArray(s?.guesses) ? s : null; }, // damaged saves count as none
@@ -83,20 +83,32 @@ function ask(title, text, ok) {
 }
 
 // ---------- round ----------
-let mode, today, answer, guesses = [], opened = [], over = '', turn = 0; // over: '', 'won' or 'lost'. turn: picks one of the character's quotes
+let mode, today, answer, roundNo = 0, told = false, quiz = null, // told: this round is on the leaderboard. quiz: the one-minute game
+  guesses = [], opened = [], over = '', turn = 0; // over: '', 'won' or 'lost'. turn: picks one of the character's quotes
 
 function save() {
   const s = { guesses: guesses.map(c => c.name), hints: opened, turn, over };
   if (mode === 'daily') store.set('daily', { ...s, day: today });
+  else if (mode === 'room') {
+    store.set('room', { ...s, code: room.code, n: roundNo, told, ...(quiz && { i: quiz.i, right: quiz.right, wrong: quiz.wrong }) });
+    room.report({ n: roundNo, state: over || 'play', count: quiz ? quiz.right.length : s.guesses.length, guesses: s.guesses.join('\n').slice(-3500) });
+  }
   else store.set('practice', { ...s, answer: answer.name });
 }
 function start(m, fresh) {
-  mode = m; today = dayNumber();
+  mode = m; today = dayNumber(); quiz = null;
+  $('play').classList.remove('timed'); $('minute').hidden = $('mSeen').hidden = true;
   let s;
   if (mode === 'daily') {
     answer = dailyCharacter(G.chars, today, G.pins);
     s = store.round('daily');
     if (s?.day !== today) s = null;
+  } else if (mode === 'room') {
+    const r = room.tree.round;
+    roundNo = r.n; answer = byName.get(r.answer);
+    s = store.round('room');
+    if (s?.code !== room.code || s.n !== r.n) s = null;
+    told = !!s?.told;
   } else {
     s = fresh ? null : store.round('practice');
     answer = s && byName.get(s.answer);
@@ -109,7 +121,7 @@ function start(m, fresh) {
   guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
   opened = HINTS.map(h => h.kind).filter(k => Array.isArray(s?.hints) && s.hints.includes(k));
   over = s?.over || '';
-  turn = mode === 'daily' ? today : s ? s.turn || 0 : Math.floor(Math.random() * 1000);
+  turn = mode === 'daily' ? today : mode === 'room' ? room.tree.round.turn : s ? s.turn || 0 : Math.floor(Math.random() * 1000);
   $('board').replaceChildren(...guesses.map(c => row(c)).reverse());
   $('q').value = '';
   closeList();
@@ -230,9 +242,11 @@ function streak() { // a missed day ends the streak even before the next game
 }
 function render(fresh) {
   const n = guesses.length, daily = mode === 'daily';
-  $('pTitle').textContent = daily ? tr('{0} daily #{1}', G.name, dailyNo(today)) : tr('{0} practice', G.name);
+  $('pTitle').textContent = daily ? tr('{0} daily #{1}', G.name, dailyNo(today)) : mode === 'room' ? tr('Room {0}', room.code) : tr('{0} practice', G.name);
   say(over ? tr('Round finished.') : n ? tr('{0} so far. No limit.', plural(n, 'guess')) : tr('Guess as many times as you like.'));
-  $('poolBox').hidden = daily;
+  $('poolBox').hidden = mode !== 'practice';
+  $('room').hidden = mode !== 'room';
+  $('play').classList.remove('lobby');
   document.querySelectorAll('[name=pool]').forEach(r => r.checked = r.value === level());
   $('finder').hidden = !!over;
   $('giveUp').hidden = !!over || !n;
@@ -242,6 +256,7 @@ function render(fresh) {
   drawPoster(fresh);
   drawHints();
   drawRoute();
+  if (mode === 'room') return drawRoom(true);
   if (!over) return $('end').replaceChildren();
 
   const st = streak();
@@ -258,9 +273,228 @@ function render(fresh) {
 async function copy(e) {
   const lines = guesses.map(g => compare(g, answer, G).map(t => EMOJI[t.result]).join(''));
   const shown = lines.length > 10 ? [...lines.slice(0, 4), '...', ...lines.slice(-5)] : lines;
-  const text = [`MaxDle ${G.name}, ${mode === 'daily' ? tr('daily #{0}', dailyNo(today)) : tr('practice')}: ${over === 'won' ? plural(guesses.length, 'guess') : tr('gave up')}${opened.length ? ', ' + plural(opened.length, 'hint') : ''}`, ...shown].join('\n');
+  const text = [`MaxDle ${G.name}, ${mode === 'daily' ? tr('daily #{0}', dailyNo(today)) : mode === 'room' ? tr('Room {0}', room.code) : tr('practice')}: ${over === 'won' ? plural(guesses.length, 'guess') : tr('gave up')}${opened.length ? ', ' + plural(opened.length, 'hint') : ''}`, ...shown].join('\n');
   try { await navigator.clipboard.writeText(text); e.target.textContent = tr('Copied'); }
   catch { prompt(tr('Copy your result:'), text); }
+}
+
+// ---------- racing friends in a room (the connection is in room.js) ----------
+const secret = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+const me = () => { const m = store.get('me'); return { id: m?.id || secret(), key: m?.key || secret(), name: m?.name || '' }; };
+let roomShown = '';
+function syncRoom() { // something changed: a player, a guess, a new round or the connection
+  const r = room.tree.round;
+  if (!r) return drawLobby();
+  if (mode === 'room' && roundNo === r.n) { if (over) tell(); return drawRoom(); }
+  if (mode === 'room' && roundNo && !over && guesses.length) tell(true); // the round ended before this player did
+  if (room.tree.mode === 'minute') return startMinute();
+  if (!byName.has(r.answer)) return drawLobby(tr('Your game is out of date. Reload the page.'));
+  if ($('ask').open) $('ask').close(''); // a question about the last round
+  start('room');
+  if (over) tell();
+  if (guesses.length || over) save(); // tell the others again, in case the last guess never arrived
+}
+// Adds the finished round to the leaderboard, once, and only if there was someone to play against.
+function tell(cut) {
+  const { players, winner } = standings(room.tree, room.now()), mine = players.find(p => p.id === me().id), n = quiz ? quiz.right.length + quiz.wrong : guesses.length;
+  if (told || !n || !cut && !quiz && !mine?.done) return; // the server decides who was first, so wait for its answer
+  told = true;
+  if (!cut) store.set('room', { ...store.round('room'), told });
+  if (players.filter(p => p.online || p.count).length > 1) room.score(me(), !cut && winner?.id === me().id, n);
+}
+function drawLobby(problem) {
+  quiz = null; $('play').classList.remove('timed');
+  mode = 'room'; roundNo = 0; answer = null; guesses = []; over = '';
+  $('play').classList.add('lobby');
+  $('room').hidden = false; $('poolBox').hidden = $('giveUp').hidden = true;
+  $('pTitle').textContent = tr('Room {0}', room.code);
+  const t = problem || [tr(room.tree.mode === 'minute' ? 'One minute' : 'First to find'), GAMES[room.tree.game].name, LEVELS[room.tree.level].name].join(', ');
+  if ($('status').textContent !== t) say(t, !!problem);
+  drawRoom();
+}
+function drawRoom(all) {
+  const { players, host, winner } = standings(room.tree, room.now()), id = me().id, lead = host?.id === id, going = !!room.tree.round;
+  const shown = JSON.stringify([players, host?.id, winner?.id, room.offline, over, going]);
+  if (!all && shown === roomShown) return; // only "still here" signs came in
+  roomShown = shown;
+  $('room').classList.toggle('racing', going && !over);
+  $('roomNext').hidden = !lead || going && !over;
+  $('roomNext').textContent = going ? tr('Next round') : tr('Start the race');
+  $('roomNote').textContent = room.offline ? tr('Connection lost. Trying again...') : lead ? (going ? '' : tr('Send the link to your friends, then start.')) : going && !over || !host ? '' : tr('Waiting for {0} to start.', host.name);
+  $('racers').replaceChildren(...players.map(p => {
+    const first = p.slot === winner?.slot;
+    const state = quiz ? (!p.online && !p.count ? tr('Away') : plural(p.count, 'name')) : !p.online && p.state === 'play' ? tr('Away') : p.state === 'won' ? '✓ ' + plural(p.count, 'guess') : p.state === 'lost' ? tr('Gave up') : going ? plural(p.count, 'guess') : p.slot === host?.slot ? tr('Host') : tr('Ready');
+    return el('li', { className: [first && 'first', !p.online && 'away'].filter(Boolean).join(' ') },
+      el('b', { textContent: (first ? '🏆 ' : '') + p.name + (p.id === id ? tr(' (you)') : '') }), el('span', { textContent: state }), el('span', { textContent: plural(p.points, 'point') }),
+      ...(over && p.guesses && p.id !== id ? [el('small', { textContent: p.guesses.split('\n').join(', ') })] : [])); // others' guesses would give clues away before that
+  }));
+  if (!going) return;
+  if (quiz) return drawMinuteEnd(winner, id);
+  if (!over) {
+    if (winner && winner.id !== id) say(tr('{0} found it first. You can keep going or give up.', winner.name));
+    return $('end').replaceChildren();
+  }
+  $('end').className = 'result ' + over;
+  $('end').replaceChildren(el('div', {}, el('h2', { textContent: over === 'won' ? tr('Found in {0}', plural(guesses.length, 'guess')) : tr('It was {0}', answer.name) }),
+    el('p', { textContent: !winner ? tr('Nobody has found it yet.') : winner.id === id ? tr('You were first. One point for you!') : tr('{0} was first.', winner.name) })),
+    el('nav', { ariaLabel: tr('Next steps') }, el('button', { className: 'btn', textContent: tr('Copy result'), onclick: copy })));
+}
+$('roomNext').onclick = async () => {
+  const n = room.tree.round?.n, busy = standings(room.tree, room.now()).players.filter(p => n && p.online && p.state === 'play').length;
+  if (busy && !await ask(tr('Start the next round?'), tr('Still searching: {0}. Their round ends now.', plural(busy, 'player')), tr('Next round'))) return;
+  if (!room.tree || room.tree.round?.n !== n) return; // it already started
+  const pool = inLevel(room.tree.level).filter(c => c !== answer), turn = Math.floor(Math.random() * 1e9);
+  try { await room.next(room.tree.mode === 'minute' ? { turn } : { turn, answer: pool[Math.floor(Math.random() * pool.length)].name }); }
+  catch { $('roomNote').textContent = tr("That didn't work. Check your connection and try again."); }
+};
+$('roomLink').onclick = async e => {
+  const b = e.target, text = location.href;
+  try { await navigator.clipboard.writeText(text); b.textContent = tr('Copied'); setTimeout(() => b.textContent = tr('Copy invite link'), 2000); }
+  catch { prompt(tr('Copy invite link'), text); }
+};
+$('roomLeave').onclick = () => location.hash = link('friends');
+room.onchange = syncRoom;
+room.onclosed = () => { location.hash = link('friends'); roomProblem('missing'); };
+const roomProblem = why => $('fStatus').textContent = why === 'missing' ? tr('That room does not exist or has closed.') : why === 'full' ? tr('That room is full.') : why === 'taken' ? tr('Someone already uses that name. Pick another one.') : tr("That didn't work. Check your connection and try again.");
+
+async function drawFriends(code = address()[2]) {
+  const who = me();
+  if (code && who.name) { // the link alone is enough to walk in
+    showView('play');
+    $('play').classList.add('lobby'); $('room').hidden = $('poolBox').hidden = $('giveUp').hidden = true;
+    $('pTitle').textContent = tr('Room {0}', code); say(tr('Connecting...'));
+    try {
+      await room.claim(who);
+      if (address()[2] !== code) return; // went elsewhere meanwhile
+      if (!await room.join(code, who)) return;
+      if (room.tree.game !== gameId) return location.replace(roomHash(room.tree.game, code));
+      roundNo = 0; return syncRoom();
+    } catch (e) {
+      roomProblem(e.message);
+      if (e.message === 'taken') { $('fName').value = who.name; store.set('me', { ...who, name: who.name = '' }); }
+    }
+  }
+  showView('friends');
+  $('fName').value ||= who.name;
+  $('fCode').value = code || '';
+  $('fCreate').hidden = !!code && !who.name; // invited: only the name is missing
+  $('fName').setAttribute('form', $('fCreate').hidden ? 'fJoin' : 'fCreate');
+  const pick = (name, now, list) => list.map(([value, text]) => el('label', {}, el('input', { type: 'radio', className: 'sr', name, value, checked: value === now }), text));
+  for (const [box, ...args] of [['fGames', 'fGame', gameId, Object.entries(GAMES).map(([k, g]) => [k, g.name])], ['fLevels', 'fLevel', level(), Object.entries(LEVELS).map(([k, l]) => [k, l.name])]])
+    $(box).replaceChildren($(box).firstElementChild, ...pick(...args));
+}
+const roomHash = (game, code) => (game === 'op' ? '#friends/' : `#${game}/friends/`) + code;
+const myName = async () => {
+  const name = $('fName').value.normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim();
+  $('fName').value = name;
+  if (!$('fName').reportValidity()) return '';
+  if (/[.$#[\]/]/.test(name)) { $('fStatus').textContent = tr('Names can\'t contain . $ # [ ] or /'); return ''; }
+  const who = { ...me(), name };
+  try { await room.claim(who); } catch (e) { roomProblem(e.message); return ''; }
+  store.set('me', who);
+  return name;
+};
+$('fJoin').onsubmit = async e => {
+  e.preventDefault(); $('fStatus').textContent = '';
+  const code = $('fCode').value.toUpperCase();
+  if (!await myName()) return;
+  if (address()[2] === code) drawFriends(); else location.hash = roomHash(gameId, code);
+};
+$('fCreate').onsubmit = async e => {
+  e.preventDefault(); $('fStatus').textContent = '';
+  const b = e.submitter || $('fCreate').lastElementChild, { fGame: game, fMode: mode, fLevel: level } = Object.fromEntries(new FormData($('fCreate')));
+  b.disabled = true;
+  if (await myName()) try { location.hash = roomHash(game, await room.create({ game, mode, level })); } catch (e) { roomProblem(e.message); }
+  b.disabled = false;
+};
+$('hFriends').onclick = () => location.hash = link('friends');
+$('hLeaders').onclick = () => location.hash = link('leaders');
+
+// ---------- one-minute mode: the same pictures in the same order for everyone, on the server's clock ----------
+function startMinute() {
+  const r = room.tree.round;
+  let s = store.round('room');
+  if (s?.code !== room.code || s.n !== r.n) s = null;
+  if ($('ask').open) $('ask').close('');
+  mode = 'room'; roundNo = r.n; answer = null; guesses = []; opened = []; over = ''; told = !!s?.told;
+  quiz = { list: shuffled(inLevel(room.tree.level), r.turn), i: s?.i || 0, right: s?.right || [], wrong: s?.wrong || 0, end: r.at + READY + MINUTE, live: false };
+  $('play').classList.remove('lobby'); $('play').classList.add('timed');
+  $('room').hidden = $('minute').hidden = false;
+  $('poolBox').hidden = $('giveUp').hidden = $('mSeen').hidden = true;
+  $('pTitle').textContent = tr('Room {0}', room.code); say(tr('Who is this?'));
+  $('mName').value = ''; $('mSay').textContent = ''; $('mPic').replaceChildren();
+  $('mName').disabled = $('mSkip').disabled = true;
+  quiz.list.slice(quiz.i, quiz.i + 3).forEach(c => face(c, 420, 'eager')); // loads ahead
+  drawRoom(true); tick();
+}
+function nextPicture() {
+  const c = quiz.list[quiz.i % quiz.list.length];
+  const pic = face(c, 420, 'eager');
+  pic.alt = tr('Who is this?');
+  $('mPic').replaceChildren(pic);
+  $('mCount').textContent = plural(quiz.right.length, 'name');
+  $('mName').value = '';
+  face(quiz.list[(quiz.i + 2) % quiz.list.length], 420, 'eager');
+}
+function tick() {
+  if (!quiz || over || !room.tree) return;
+  const left = quiz.end - room.now();
+  if (left <= 0) {
+    over = 'over'; save();
+    const n = roundNo;
+    setTimeout(() => { if (quiz && roundNo === n && room.tree) { drawRoom(); tell(); } }, 3000); // the others' last answers are still on their way
+    return drawRoom(true);
+  }
+  $('mClock').textContent = Math.ceil((left > MINUTE ? left - MINUTE : left) / 1000);
+  $('mClock').className = left > MINUTE ? 'soon' : left < 10e3 ? 'last' : '';
+  if (left > MINUTE) { $('mCount').textContent = tr('Get ready'); return; }
+  if (!quiz.live) {
+    quiz.live = true; $('mName').disabled = $('mSkip').disabled = false;
+    nextPicture(); $('mName').focus();
+    if (matchMedia('(max-width: 760px)').matches) $('minute').scrollIntoView();
+  }
+}
+setInterval(tick, 200);
+$('mForm').onsubmit = e => {
+  e.preventDefault(); tick();
+  const typed = $('mName').value.trim(), c = quiz?.list[quiz.i % quiz.list.length];
+  if (!quiz?.live || over || !typed) return;
+  if (names(c, typed, quiz.list)) { quiz.right.push(c.name); quiz.i++; $('mSay').textContent = '✓ ' + c.name; $('mSay').className = 'yes'; nextPicture(); }
+  else { quiz.wrong++; $('mSay').textContent = tr('Not {0}. Try again or skip.', typed); $('mSay').className = 'no'; $('mName').select(); }
+  save(); $('mName').focus();
+};
+$('mSkip').onmousedown = e => e.preventDefault(); // keeps the phone keyboard open
+$('mSkip').onclick = () => {
+  if (!quiz?.live || over) return;
+  $('mSay').textContent = tr('That was {0}.', quiz.list[quiz.i % quiz.list.length].name); $('mSay').className = '';
+  quiz.i++; save(); nextPicture(); $('mName').focus();
+};
+function drawMinuteEnd(winner, id) {
+  if (!over) return $('end').replaceChildren(), $('end').hidden = true;
+  $('minute').hidden = true; $('end').hidden = $('mSeen').hidden = false;
+  say(tr('Time is up.'));
+  const won = winner?.id === id;
+  $('end').className = 'result' + (won ? ' won' : '');
+  $('end').replaceChildren(el('div', {}, el('h2', { textContent: tr('You named {0}', quiz.right.length) }),
+    el('p', { textContent: !winner ? tr('Nobody scored this round.') : won ? tr('You won. One point for you!') : tr('{0} won with {1}.', winner.name, winner.count) })));
+  $('mSeen').replaceChildren(...quiz.list.slice(0, Math.min(quiz.i + 1, quiz.list.length)).map(c => { const ok = quiz.right.includes(c.name); return el('li', { className: ok ? 'yes' : '' }, face(c), (ok ? '✓ ' : '') + c.name); }));
+}
+
+// ---------- global leaderboard ----------
+const SORTS = { wins: tr('Wins'), rounds: tr('Rounds'), guesses: tr('Guesses') };
+async function drawLeaders(by = 'wins') {
+  $('lSort').replaceChildren($('lSort').firstElementChild, ...Object.entries(SORTS).map(([k, t]) => el('label', {}, el('input', { type: 'radio', name: 'lBy', className: 'sr', value: k, checked: k === by, onchange: () => drawLeaders(k) }), t)));
+  $('lTable').replaceChildren(el('p', { className: 'lead', textContent: tr('Loading...') }));
+  const id = me().id;
+  let list;
+  try { list = await room.leaders(by, id); }
+  catch { return $('lTable').replaceChildren(el('p', { className: 'lead', textContent: tr("That didn't work. Check your connection and try again.") })); }
+  if (page() !== 'leaders' || $('lSort').querySelector(':checked')?.value !== by) return; // moved on meanwhile
+  const { top, own } = list, cells = s => ['rounds', 'wins', 'guesses'].map(k => el('td', { textContent: s[k].toLocaleString('en-US'), className: k === by ? 'by' : '' }));
+  const line = (s, rank) => el('tr', { className: s.id === id ? 'me' : '' }, el('td', { textContent: rank }), el('th', { scope: 'row', textContent: s.name + (s.id === id ? tr(' (you)') : '') }), ...cells(s));
+  if (!top.length) return $('lTable').replaceChildren(el('p', { className: 'lead', textContent: tr('Nobody is here yet. Play a round with a friend to be the first.') }));
+  $('lTable').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, ...['#', tr('Name'), SORTS.rounds, SORTS.wins, SORTS.guesses].map(t => el('th', { scope: 'col', textContent: t })))),
+    el('tbody', {}, ...top.map((s, i) => line(s, i + 1)), ...(own && !top.some(s => s.id === id) ? [line({ ...own, id }, '-')] : []))));
 }
 
 // ---------- name search ----------
@@ -378,26 +612,48 @@ $('sReset').onclick = async () => {
   $('sReset').textContent = tr('Deleted'); $('sReset').disabled = true;
 };
 
-// ---------- pages (#home, #daily, #practice, #logbook, #settings; other games: #mcu, #mcu/daily, ...) ----------
+// The code is this browser's identity: whoever has it plays under this name.
+$('sCopy').onclick = async () => {
+  const { id, key, name } = me(), text = [id, key, name].join('.');
+  if (!name) return $('sSay').textContent = tr('Pick a name on the Friends page first.');
+  try { await navigator.clipboard.writeText(text); $('sSay').textContent = tr('Copied. Paste it in Settings on the other device.'); }
+  catch { prompt(tr('Copy code'), text); }
+};
+$('sMove').onsubmit = async e => {
+  e.preventDefault(); $('sSay').textContent = '';
+  const [, id, key, name] = $('sCode').value.trim().match(/^([0-9a-f]{24})\.([0-9a-f]{24})\.([^.$#[\]/]{1,16})$/) || [], old = me();
+  if (!id) return $('sSay').textContent = tr("That code doesn't work. Copy a new one on the other device.");
+  if (old.name && old.id !== id && !await ask(tr('Play as {0}?', name), tr('This browser stops being {0}. Copy its code first if you want to come back to it.', old.name), tr('Use code'))) return;
+  try { await room.claim({ id, key, name }); }
+  catch (e) { return $('sSay').textContent = e.message === 'taken' ? tr("That code doesn't work. Copy a new one on the other device.") : tr("That didn't work. Check your connection and try again."); }
+  store.set('me', { id, key, name });
+  $('sCode').value = ''; $('fName').value = name;
+  $('sSay').textContent = tr('Done. You now play as {0}.', name);
+};
+
+// ---------- pages (#home, #daily, #practice, #friends, #friends/ROOM, #leaders, #logbook, #settings; other games: #mcu, #mcu/daily, ...) ----------
 const PAGES = {
   home: ['home', drawHome], daily: ['play', () => start('daily')], practice: ['play', () => { start('practice'); save(); }],
-  logbook: ['logbook', drawLogbook],
-  settings: ['settings', () => { $('sReset').textContent = tr('Delete progress'); $('sReset').disabled = false; }],
+  friends: ['', () => drawFriends()], leaders: ['leaders', () => drawLeaders()], logbook: ['logbook', drawLogbook],
+  settings: ['settings', () => { $('sReset').textContent = tr('Delete progress'); $('sReset').disabled = false; $('sSay').textContent = $('sCode').value = ''; }],
 };
 function address() {
-  const [a, b] = location.hash.slice(1).split('/'), id = a !== 'op' && GAMES[a] ? a : 'op', p = id === 'op' ? a : b;
-  return [id, PAGES[p] ? p : 'home'];
+  const parts = location.hash.slice(1).split('/'), id = parts[0] !== 'op' && GAMES[parts[0]] ? parts.shift() : 'op', [p, code = ''] = parts;
+  return [id, PAGES[p] ? p : 'home', /^[A-Z]{4}$/i.test(code) ? code.toUpperCase() : ''];
 }
 const page = () => address()[1];
+const showView = view => document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
 let shownDay;
 function route() {
-  const [id, name] = address(), [view, draw] = PAGES[name];
+  const [id, name, code] = address(), [view, draw] = PAGES[name];
+  if (room.code && (name !== 'friends' || code !== room.code)) { room.leave(); quiz = null; }
   if (id !== gameId) setGame(id);
   shownDay = dayNumber();
   if ($('ask').open) $('ask').close(''); // Back button while a question is open means no
-  document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
+  if (view) showView(view);
   document.querySelectorAll('.nav nav a').forEach(a => a.dataset.page === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.title = name === 'home' ? `${G.name} | MaxDle` : `${tr(name[0].toUpperCase() + name.slice(1))} | ${G.name} | MaxDle`;
+  if (name === 'leaders') document.querySelector('.nav [data-page=friends]').setAttribute('aria-current', 'true');
+  document.title = name === 'home' ? `${G.name} | MaxDle` : `${tr(name === 'leaders' ? 'Global leaderboard' : name[0].toUpperCase() + name.slice(1))} | ${G.name} | MaxDle`;
   draw();
   scrollTo(0, 0);
 }

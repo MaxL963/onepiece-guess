@@ -109,8 +109,13 @@ const dayNumber = (d = new Date()) =>
 function dailyCharacter(chars, day, pins = {}) {
   const pinned = chars.find(c => c.name === pins[day]);
   if (pinned) return pinned;
-  const pool = chars.filter(c => c.known).sort((a, b) => a.name < b.name ? -1 : 1);
-  let s = 1997;
+  const pool = shuffled(chars.filter(c => c.known), 1997);
+  return pool[((day % pool.length) + pool.length) % pool.length];
+}
+// The same seed gives everyone the same order.
+function shuffled(chars, seed) {
+  const pool = [...chars].sort((a, b) => a.name < b.name ? -1 : 1);
+  let s = seed;
   const rand = () => { // mulberry32
     s = s + 0x6D2B79F5 | 0;
     let t = Math.imul(s ^ s >>> 15, 1 | s);
@@ -121,7 +126,7 @@ function dailyCharacter(chars, day, pins = {}) {
     const j = Math.floor(rand() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool[((day % pool.length) + pool.length) % pool.length];
+  return pool;
 }
 
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/-/g, ' ').replace(/[^a-z0-9 ]/g, '');
@@ -145,4 +150,29 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };
+// One-minute game: does this text name the character? A full name or nickname always does. A part ("zoro", "monkey luffy") does
+// unless it also fits another name in the pool. Small typos are forgiven.
+const VAGUE = new Set('the of and man woman boy girl king queen lord lady captain doctor dr mr ms mrs agent black white red green iron big little great old new one two hat straw war son general prince princess hero mad devil soldier master guy super'.split(' '));
+function names(c, typed, pool) {
+  const words = s => plain(s).split(/ +/).filter(Boolean), t = words(typed), all = [c.name, ...c.aka].map(words), flat = t.join('');
+  if (!flat) return false;
+  if (all.some(w => w.join('') === flat)) return true;
+  if (pool.some(o => o !== c && plain(o.name).replace(/ /g, '') === flat)) return false; // exactly someone else
+  const others = pool.filter(o => o !== c).map(o => words(o.name));
+  const clear = part => part.join('').length > 2 && !part.every(x => VAGUE.has(x) || x.length < 3) && !others.some(o => part.every(x => o.includes(x)));
+  if (all.some(w => t.every(x => w.includes(x))) && clear(t)) return true;
+  const slips = flat.length < 4 ? 0 : flat.length < 10 ? 1 : 2, close = x => x.length > 4 && near(x, flat, slips);
+  return slips > 0 && !others.some(o => o.includes(flat)) && all.some(w => close(w.join('')) || w.some(x => close(x) && clear([x])));
+}
+function near(a, b, max) { // letters to add, drop or change, at most max
+  if (Math.abs(a.length - b.length) > max) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+    row = next;
+  }
+  return row[b.length] <= max;
+}
+
+if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, names, search, fmtBounty };
