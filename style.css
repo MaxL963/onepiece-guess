@@ -69,8 +69,35 @@ button, input { font: inherit; color: inherit; }
 /* ---------- Home ---------- */
 .hero { position: relative; min-height: min(calc(100vh - var(--nav-h)), 760px); display: flex; align-items: center; background: var(--ocean); overflow: hidden; }
 .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ship { transform-origin: 1080px 540px; animation: rock 6s ease-in-out infinite alternate; }
-@keyframes rock { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg) translateY(4px); } }
+/* The living sea: every loop ends where it starts, so nothing jumps. Waves travel exactly one pattern width. */
+.wave { animation: roll 13s linear infinite; }
+.w1 { --by: 96px; } .w2 { --by: 132px; animation-duration: 10s; } .w3 { --by: 180px; animation-duration: 8s; }
+@keyframes roll { to { transform: translateX(var(--by)); } }
+.swell { animation: swell 3.5s ease-in-out infinite alternate; }
+.swell.late { animation-duration: 4.5s; animation-delay: -2s; }
+@keyframes swell { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
+.ship { transform-origin: 1080px 560px; animation: rock 7s ease-in-out infinite; }
+@keyframes rock { 0%, 100% { transform: translateY(-3px) rotate(-2deg); } 25% { transform: translateY(5px) rotate(.3deg); } 50% { transform: translateY(-2px) rotate(2deg); } 75% { transform: translateY(6px) rotate(0); } }
+.flag { transform-origin: 1047px 280px; animation: flutter .9s ease-in-out infinite alternate; }
+@keyframes flutter { from { transform: skewY(-9deg); } to { transform: skewY(9deg) scaleX(.88); } }
+.rays { transform-origin: 1080px 420px; animation: turn 240s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.cloud { animation: drift 38s ease-in-out infinite alternate; }
+.cloud.slow { animation-duration: 64s; animation-direction: alternate-reverse; }
+@keyframes drift { from { transform: translateX(-46px); } to { transform: translateX(46px); } }
+.glint path { animation: glint 3.2s ease-in-out infinite; }
+.glint path:nth-child(2) { animation-delay: -.9s; } .glint path:nth-child(3) { animation-delay: -1.7s; } .glint path:nth-child(4) { animation-delay: -2.4s; }
+@keyframes glint { 0%, 100% { opacity: .9; } 50% { opacity: .1; } }
+.gulls { animation: glide 26s linear infinite; }
+.gulls path { transform-box: fill-box; transform-origin: 50% 100%; animation: flap .7s ease-in-out infinite alternate; }
+.gulls path:nth-child(2) { animation-duration: .58s; } .gulls path:nth-child(3) { animation-duration: .64s; }
+/* Starts right of the menu, so birds never cross the text */
+@keyframes glide { from { transform: translate(-120px, 30px); opacity: 0; } 12% { opacity: 1; } to { transform: translate(760px, -60px); } }
+@keyframes flap { from { transform: scaleY(1.15); } to { transform: scaleY(.25); } }
+.trail { animation: sail 1.6s linear infinite; }
+@keyframes sail { to { stroke-dashoffset: -26; } }
+/* Paused by app.js while the scene is scrolled out of view */
+.scene.off * { animation-play-state: paused; }
 .menu { position: relative; width: 100%; max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
 .menu > * { max-width: 480px; }
 .menu h1 { max-width: 640px; font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1; }

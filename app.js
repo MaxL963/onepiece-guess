@@ -369,6 +369,7 @@ $('skip').onclick = e => { e.preventDefault(); $('main').focus(); };
 document.addEventListener('visibilitychange', () => { // came back after midnight
   if (!document.hidden && (page() === 'home' || page() === 'daily' && today !== dayNumber())) route();
 });
+new IntersectionObserver(([e]) => e.target.classList.toggle('off', !e.isIntersecting)).observe(document.querySelector('.scene'));
 addEventListener('hashchange', route);
 applyPrefs();
 route();

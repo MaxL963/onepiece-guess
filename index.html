@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a2238">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=d2d4ee4d">
+<link rel="stylesheet" href="style.css?v=59e86402">
 </head>
 <body>
 <svg hidden>
@@ -52,19 +52,25 @@
         <path fill="#0d3358" d="M0 0h1440v760H0z"/>
         <g fill="none" stroke="#1b4f7c" stroke-width="1.500">
           <circle cx="1080" cy="420" r="300"/><circle cx="1080" cy="420" r="308"/><circle cx="1080" cy="420" r="450"/><circle cx="1080" cy="420" r="620"/>
-          <path d="M1080 420V-220M1080 420L440 420M1080 420H1720M1080 420L627-33M1080 420L1533-33M1080 420L835-171M1080 420L1325-171M1080 420L489 175M1080 420L1671 175"/>
+          <path class="rays" d="M1080 420V-220M1080 420L440 420M1080 420H1720M1080 420L627-33M1080 420L1533-33M1080 420L835-171M1080 420L1325-171M1080 420L489 175M1080 420L1671 175"/>
         </g>
         <circle cx="1080" cy="420" r="196" fill="#e9d6aa"/>
+        <g class="cloud slow" fill="#1b4f7c"><path d="M700 150h210a18 18 0 00-6-35 40 40 0 00-72-20 30 30 0 00-54 14 24 24 0 00-78 41z"/><path d="M1290 210h120a14 14 0 00-4-27 30 30 0 00-56-10 20 20 0 00-60 37z"/></g>
+        <g class="cloud" fill="#cdb47c"><path d="M1130 330h176a15 15 0 00-4-29 34 34 0 00-62-14 25 25 0 00-46 12 20 20 0 00-64 31z"/></g>
         <path fill="#1a5c86" d="M640 520l34-40 22 10 40-74 26 18 30-52 34 66 28-14 52 86zM1238 520l30-62 24 14 36-88 22 8 28-46 62 174z"/>
-        <path fill="url(#w1)" d="M0 500h1440v260H0z"/>
+        <g class="swell"><path class="wave w1" fill="url(#w1)" d="M-96 500h1632v260H-96z"/></g>
+        <g class="glint" fill="#e9d6aa"><path d="M906 540h34v4h-34z"/><path d="M1226 548h44v4h-44z"/><path d="M1196 566h26v4h-26z"/><path d="M862 556h28v4h-28z"/></g>
         <g class="ship">
           <path fill="#0a2238" d="M948 514h262l-34 62H986zM930 500l40 14h-22zM1040 516V268h7v248zM1154 516V312h6v204zM962 512l-46-34 3-5 52 36z"/>
           <path fill="#0a2238" d="M978 300h134q-20 44 0 88H978q18-44 0-88zM970 396h150q-24 50 0 100H970q22-50 0-100zM1124 334h74q-16 35 0 70h-74q14-35 0-70zM1134 412h72q-16 40 0 80h-72q14-40 0-80z"/>
-          <path fill="#f0b93a" d="M1047 268l44 11-44 13z"/>
+          <path class="flag" fill="#f0b93a" d="M1047 268l44 11-44 13z"/>
         </g>
-        <path fill="url(#w2)" d="M0 566h1440v194H0z"/>
+        <g class="gulls" fill="none" stroke="#f4f1e8" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M800 232q12-14 22 0q10-14 22 0"/><path d="M856 264q9-11 17 0q8-11 17 0"/><path d="M762 276q8-10 15 0q7-10 15 0"/>
+        </g>
+        <g class="swell late"><path class="wave w2" fill="url(#w2)" d="M-132 566h1704v194H-132z"/></g>
         <path class="trail" fill="none" stroke="#f0b93a" stroke-width="4" stroke-dasharray="14 12" d="M600 690q110-90 230-62t170-24"/>
-        <path fill="url(#w3)" d="M0 640h1440v120H0z"/>
+        <g class="swell"><path class="wave w3" fill="url(#w3)" d="M-180 640h1800v160H-180z"/></g>
       </svg>
       <div class="menu">
         <h1>One Piece<span>Who's that pirate?</span></h1>
@@ -122,7 +128,7 @@
   <!-- Settings -->
   <section data-view="settings" class="page narrow" hidden>
     <h1>Settings</h1>
-    <label class="opt"><span><b>Animations</b>Tile flips, reveals and the rocking ship.</span><input type="checkbox" role="switch" id="sMotion"></label>
+    <label class="opt"><span><b>Animations</b>Tile flips, reveals and the moving sea.</span><input type="checkbox" role="switch" id="sMotion"></label>
     <label class="opt"><span><b>Wanted poster</b>Sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
     <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streak and logbook from this browser.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
   </section>
@@ -142,6 +148,6 @@
 
 <script src="data.js?v=913b38cb"></script>
 <script src="game.js?v=89380d42"></script>
-<script src="app.js?v=88c5a036"></script>
+<script src="app.js?v=b6055a03"></script>
 </body>
 </html>
