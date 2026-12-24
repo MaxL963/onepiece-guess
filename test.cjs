@@ -1,0 +1,37 @@
+// Run: node test.cjs
+const assert = require('node:assert');
+const { ARCS, CHARS } = require('./data.js');
+const { compare, dayNumber, dailyCharacter, search } = require('./game.js');
+const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
+const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
+
+// data
+assert(CHARS.length > 400);
+assert.equal(new Set(CHARS.map(c => c.name)).size, CHARS.length, 'names unique');
+for (const c of CHARS) assert(ARCS[c.arc] && c.origin[0] && c.bounty !== undefined && !Number.isNaN(c.height), c.name);
+const luffy = get('Monkey D. Luffy');
+assert.deepEqual([luffy.bounty, luffy.height, luffy.fruit[0], luffy.haki.length], [3e9, 174, 'Mythical Zoan', 3]);
+assert.equal(get('Edward Newgate').bounty, 5046000000, 'struck-out bounty of the dead still counts');
+assert.equal(get('Buggy').height, 192);
+assert.equal(get('Sabo').height, 187);
+
+for (const n of ['Roronoa Zoro', 'Sanji', 'Shanks', 'Trafalgar D. Water Law', 'Portgas D. Ace']) assert(get(n).known, n + ' is well-known');
+
+// rules
+for (const c of CHARS) assert(compare(c, c, ARCS).every(x => x.result === 'hit'), c.name);
+const nz = row('Nami', 'Roronoa Zoro');
+assert.equal(nz.Gender, 'miss'); assert.equal(nz.Affiliation, 'hit'); assert.equal(nz['Last Bounty'], 'up');
+assert.equal(nz.Height, 'up'); assert.equal(nz.Origin, 'near'); assert.equal(nz['First arc'], 'down');
+assert.equal(row('Roronoa Zoro', 'Nami').Height, 'down');
+assert.equal(row('Buggy', 'Shanks').Affiliation, 'near', 'both ex-Roger Pirates');
+
+// daily: stable, and no repeat within one full cycle
+const n = CHARS.filter(c => c.known).length;
+assert.equal(new Set(Array.from({ length: n }, (_, i) => dailyCharacter(CHARS, i).name)).size, n);
+assert.equal(dayNumber(new Date(2026, 0, 2, 23, 59)), 1);
+assert.equal(dayNumber(new Date(2026, 0, 3, 0, 1)), 2);
+
+// search by common names the wiki does not use as titles
+for (const [q, name] of [['zoro', 'Roronoa Zoro'], ['whitebeard', 'Edward Newgate'], ['kaido', 'Kaidou'], ['bon clay', 'Bentham']])
+  assert(search(CHARS, q).some(x => x.c.name === name), q);
+console.log('ok', CHARS.length, 'characters');

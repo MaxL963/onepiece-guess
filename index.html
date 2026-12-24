@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's That Pirate?</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sea: #0d3b4f; --deep: #082a39; --line: #2b6178; --foam: #eef6f4; --dim: #a9c6cd;
+  --paper: #ecd9ac; --ink: #3a2412; --straw: #f3c33c;
+  --hit: #1d7a4b; --near: #96660a; --miss: #a83a32;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--sea); color: var(--foam); font: 500 1rem/1.4 Barlow, system-ui, sans-serif; min-height: 100vh; }
+main { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+h1 { font: 400 clamp(1.5rem, 5vw, 2.3rem)/1.1 "Alfa Slab One", Rockwell, serif; margin: 0; color: var(--straw); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 6px; padding: .6rem 1rem; font-weight: 700; background: var(--line); }
+button:hover { filter: brightness(1.15); }
+button.main { background: var(--straw); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--straw); outline-offset: 2px; }
+.modes { display: flex; background: var(--deep); border-radius: 8px; padding: 4px; }
+.modes button { background: none; }
+.modes button[aria-pressed=true] { background: var(--straw); color: var(--ink); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 1.25rem 0 .75rem; color: var(--dim); }
+.bar p { margin: 0; }
+.bar select { background: var(--deep); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; color: var(--foam); }
+.finder { position: relative; }
+.finder input { width: 100%; padding: .9rem 1rem; font-size: 1.15rem; background: var(--foam); color: #0b2733; border: 0; border-radius: 8px; }
+.finder input::placeholder { color: #4d6a73; }
+#list { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--foam); color: #0b2733; border-radius: 8px; box-shadow: 0 10px 30px #0008; max-height: 60vh; overflow: auto; }
+#list li { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; border-radius: 6px; cursor: pointer; }
+#list li[aria-selected=true] { background: #c5dde0; }
+#list small { color: #45626b; }
+.face { width: 46px; height: 46px; flex: none; border-radius: 6px; object-fit: cover; object-position: top; background: var(--line); }
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .9rem 0 1.25rem; padding: 0; list-style: none; font-size: .9rem; color: var(--dim); }
+.key i { display: inline-block; width: .85em; height: .85em; border-radius: 3px; margin-right: .4em; vertical-align: -1px; }
+.hit { background: var(--hit); } .near { background: var(--near); } .miss, .up, .down { background: var(--miss); }
+#board { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+#board > li { display: grid; grid-template-columns: 128px repeat(8, minmax(0, 1fr)); gap: 5px; }
+.who { display: flex; flex-direction: column; justify-content: center; gap: .3rem; font-weight: 700; font-size: .92rem; line-height: 1.15; }
+.who .face { width: 60px; height: 60px; }
+.tile { border-radius: 6px; padding: .4rem .35rem; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 600; font-size: .88rem; line-height: 1.15; overflow-wrap: anywhere; }
+.tile span { font-size: .72rem; font-weight: 600; margin-bottom: .3rem; }
+.tile b { font-size: 1.15rem; line-height: 1; margin-top: .3rem; }
+.new .tile { animation: flip .4s both; animation-delay: calc(var(--i) * 110ms); }
+@keyframes flip { from { transform: rotateX(90deg); opacity: 0; } }
+#end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.25rem 2rem; margin: 1rem 0 1.5rem; }
+.poster { width: 230px; background: var(--paper); color: var(--ink); padding: 12px 14px 14px; text-align: center; box-shadow: 0 8px 24px #0006; }
+.poster h2 { font: 400 2.1rem/1 "Alfa Slab One", Rockwell, serif; margin: 0 0 8px; }
+.poster img { width: 100%; height: 190px; object-fit: cover; object-position: top; border: 3px solid var(--ink); display: block; background: #cdb784; }
+.poster strong { display: block; font: 400 1.15rem/1.15 "Alfa Slab One", Rockwell, serif; margin: 10px 0 4px; }
+.poster p { margin: 0; font-weight: 700; }
+.result { max-width: 340px; }
+.result h2 { margin: 0 0 .3rem; font-size: 1.5rem; line-height: 1.2; }
+.result p { margin: 0 0 1rem; }
+.result div { display: flex; flex-wrap: wrap; gap: .5rem; }
+footer { margin-top: 2.5rem; font-size: .85rem; color: var(--dim); }
+footer a { color: inherit; }
+@media (max-width: 800px) {
+  #board > li { grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--deep); border-radius: 8px; padding: 8px; }
+  .who { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: center; font-size: 1.05rem; }
+  .who .face { width: 44px; height: 44px; }
+  .tile { min-height: 84px; font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) { .new .tile { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Who's That Pirate?</h1>
+    <div class="modes" role="group" aria-label="Game mode">
+      <button id="mDaily">Daily</button><button id="mPractice">Practice</button>
+    </div>
+  </header>
+
+  <div class="bar">
+    <p id="status" role="status"></p>
+    <label id="poolBox">Characters: <select id="pool"><option value="known">Well-known</option><option value="all">Everyone</option></select></label>
+    <button id="giveUp">Give up</button>
+  </div>
+
+  <div class="finder" id="finder">
+    <input id="q" type="text" role="combobox" aria-label="Guess a character" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a name, like Zoro or Whitebeard">
+    <ul id="list" role="listbox" aria-label="Characters" hidden></ul>
+  </div>
+
+  <section id="end" aria-live="polite" hidden></section>
+
+  <ul class="key" aria-label="Colour key">
+    <li><i class="hit"></i>✓ match</li><li><i class="near"></i>~ partly right</li><li><i class="miss"></i>✕ wrong</li>
+    <li>▲ answer is higher or later</li><li>▼ answer is lower or earlier</li>
+  </ul>
+  <ol id="board" aria-label="Your guesses"></ol>
+
+  <footer>Spoilers: clues use the latest manga chapters. Fan project, not affiliated with Eiichiro Oda, Shueisha or Toei. Character data and images from the <a href="https://onepiece.fandom.com">One Piece Wiki</a> (text CC BY-SA).</footer>
+</main>
+<script src="data.js"></script>
+<script src="game.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MARK = { hit: '✓', near: '~', miss: '✕', up: '▲', down: '▼' };
+const SAY = { hit: 'match', near: 'partly right', miss: 'wrong', up: 'answer is higher or later', down: 'answer is lower or earlier' };
+const EMOJI = { hit: '🟩', near: '🟨', miss: '🟥', up: '🔼', down: '🔽' };
+const byName = new Map(CHARS.map(c => [c.name, c]));
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('wtp-' + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('wtp-' + k, JSON.stringify(v)); } catch {} },
+};
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function face(c, cls = 'face') {
+  const i = el('img', { className: cls, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', src: c.img });
+  i.onerror = () => { i.onerror = null; i.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="5" y="7.5" font-size="7" text-anchor="middle" fill="#fff">?</text></svg>'); };
+  return i;
+}
+
+let mode, today, answer, guesses, over; // over: '', 'won' or 'lost'
+
+function save() {
+  const s = { guesses: guesses.map(c => c.name), over };
+  if (mode === 'daily') store.set('daily', { ...s, day: today });
+  else store.set('practice', { ...s, answer: answer.name });
+}
+function start(m, fresh) {
+  mode = m; today = dayNumber();
+  let s;
+  if (mode === 'daily') {
+    answer = dailyCharacter(CHARS, today);
+    s = store.get('daily'); if (s?.day !== today) s = null;
+  } else {
+    s = fresh ? null : store.get('practice');
+    answer = s && byName.get(s.answer);
+    if (!answer) {
+      s = null;
+      const pool = $('pool').value === 'all' ? CHARS : CHARS.filter(c => c.known);
+      answer = pool[Math.floor(Math.random() * pool.length)];
+    }
+  }
+  guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
+  over = s?.over || '';
+  $('mDaily').setAttribute('aria-pressed', mode === 'daily');
+  $('mPractice').setAttribute('aria-pressed', mode === 'practice');
+  $('poolBox').hidden = mode === 'daily';
+  $('board').replaceChildren(...guesses.map(c => row(c)).reverse());
+  $('q').value = ''; suggest(); render();
+}
+function row(c, isNew) {
+  return el('li', { className: isNew ? 'new' : '' },
+    el('div', { className: 'who' }, face(c), c.name),
+    ...compare(c, answer, ARCS).map((t, i) => {
+      const d = el('div', { className: 'tile ' + t.result }, el('span', { textContent: t.label }), t.value,
+        el('b', { textContent: MARK[t.result], ariaLabel: SAY[t.result] }));
+      d.querySelector('b').setAttribute('role', 'img');
+      d.style.setProperty('--i', i);
+      return d;
+    }));
+}
+function render(note) {
+  const n = guesses.length;
+  $('status').textContent = note || (mode === 'daily' ? `Daily #${today + 1}. ` : '') + (n ? `${n} ${n === 1 ? 'guess' : 'guesses'} so far.` : 'Guess anyone to get your first clues.');
+  if (over) $('status').textContent = mode === 'daily' ? `Daily #${today + 1} finished.` : 'Round finished.';
+  $('finder').hidden = !!over; $('giveUp').hidden = !!over || !n; $('end').hidden = !over;
+  if (!over) return $('end').replaceChildren();
+  const st = store.get('stats', { streak: 0, best: 0 });
+  const share = el('button', { textContent: 'Copy result', onclick: copy });
+  const next = el('button', { className: 'main', textContent: mode === 'daily' ? 'Play practice' : 'Next character', onclick: () => start('practice', true) });
+  $('end').replaceChildren(
+    el('div', { className: 'poster' }, el('h2', { textContent: 'WANTED' }), face(answer, ''), el('strong', { textContent: answer.name }),
+      el('p', { textContent: answer.bounty ? '฿ ' + answer.bounty.toLocaleString('en-US') : answer.bounty === null ? 'Bounty unknown' : 'No bounty' })),
+    el('div', { className: 'result' },
+      el('h2', { textContent: over === 'won' ? `Got it in ${n} ${n === 1 ? 'guess' : 'guesses'}!` : `It was ${answer.name}.` }),
+      el('p', { textContent: mode === 'daily' ? `Daily streak: ${st.streak}. Best: ${st.best}. New character at midnight.` : 'Another one is ready when you are.' }),
+      el('div', {}, next, share)));
+}
+function finish(result) {
+  over = result;
+  if (mode === 'daily') {
+    const s = store.get('stats', { streak: 0, best: 0 });
+    s.streak = result === 'won' ? (s.last === today - 1 ? s.streak + 1 : 1) : 0;
+    s.best = Math.max(s.best, s.streak); s.last = today;
+    store.set('stats', s);
+  }
+}
+function guess(c) {
+  if (mode === 'daily' && today !== dayNumber()) { start('daily'); return render('A new day started, so here is a new character.'); }
+  $('q').value = ''; suggest();
+  if (over || guesses.includes(c)) return;
+  guesses.push(c);
+  $('board').prepend(row(c, true));
+  let note;
+  if (c === answer) finish('won');
+  else if (compare(c, answer, ARCS).every(t => t.result === 'hit')) note = `Every clue matches, but it isn't ${c.name}. Someone very similar!`;
+  save(); render(note);
+}
+async function copy(e) {
+  const title = mode === 'daily' ? `Who's That Pirate? Daily #${today + 1}` : "Who's That Pirate? Practice";
+  const lines = guesses.map(g => compare(g, answer, ARCS).map(t => EMOJI[t.result]).join(''));
+  const shown = lines.length > 10 ? [...lines.slice(0, 4), '...', ...lines.slice(-5)] : lines;
+  const text = [`${title}: ${over === 'won' ? guesses.length + (guesses.length === 1 ? ' guess' : ' guesses') : 'gave up'}`, ...shown].join('\n');
+  try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
+  catch { prompt('Copy your result:', text); }
+}
+
+// ---------- name search ----------
+let hits = [], active = 0;
+function suggest() {
+  hits = search(CHARS.filter(c => !guesses.includes(c)), $('q').value);
+  active = 0;
+  $('list').replaceChildren(...hits.map(({ c, via }, i) => {
+    const li = el('li', { id: 'o' + i, onmousedown: e => e.preventDefault(), onclick: () => { guess(c); $('q').focus(); } },
+      face(c), el('div', {}, c.name, ...(via ? [el('br'), el('small', { textContent: via })] : [])));
+    li.setAttribute('role', 'option');
+    return li;
+  }));
+  const typed = $('q').value.trim();
+  if (typed && !hits.length) $('list').append(el('li', { textContent: 'No unguessed character with that name.' }));
+  $('list').hidden = !typed;
+  $('q').setAttribute('aria-expanded', !!typed);
+  mark();
+}
+function mark() {
+  hits.forEach((_, i) => $('o' + i).setAttribute('aria-selected', i === active));
+  if (hits.length) { $('q').setAttribute('aria-activedescendant', 'o' + active); $('o' + active).scrollIntoView({ block: 'nearest' }); }
+  else $('q').removeAttribute('aria-activedescendant');
+}
+$('q').oninput = suggest;
+$('q').onfocus = suggest;
+$('q').onblur = () => { $('list').hidden = true; $('q').setAttribute('aria-expanded', false); };
+$('q').onkeydown = e => {
+  if (e.key === 'Escape') { $('q').value = ''; suggest(); }
+  if (!hits.length || e.isComposing) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : -1) + hits.length) % hits.length; mark();
+  }
+  if (e.key === 'Enter') { e.preventDefault(); guess(hits[active].c); }
+};
+
+$('mDaily').onclick = () => start('daily');
+$('mPractice').onclick = () => start('practice');
+$('giveUp').onclick = () => { if (confirm('Give up and show the answer?')) { finish('lost'); save(); render(); } };
+$('pool').value = store.get('pool', 'known');
+$('pool').onchange = () => { store.set('pool', $('pool').value); start('practice', true); };
+start('daily');
+</script>
+</body>
+</html>
