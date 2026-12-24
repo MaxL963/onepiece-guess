@@ -2,9 +2,9 @@
 const fmtBounty = b => b === null ? 'Unknown' : b === 0 ? 'None' :
   b >= 1e9 ? +(b / 1e9).toFixed(3) + 'B' : b >= 1e6 ? +(b / 1e6).toFixed(1) + 'M' : b.toLocaleString('en-US');
 
-// The eight clues of each game. "kind" picks the rule:
+// The clues of each game. "kind" picks the rule:
 // same: equal or not. set: equal, or partly shared. lead: like set, but the first entry is the main one.
-// place: [region, town]. number: higher or lower. step: like number, but counts along the game's timeline.
+// titles: like set, for a list of timeline steps. place: [region, town]. number: higher or lower. step: like number, but counts along the game's timeline.
 const CLUES = {
   op: [
     { label: 'Gender', key: 'gender', kind: 'same' },
@@ -19,12 +19,15 @@ const CLUES = {
   mcu: [
     { label: 'Gender', key: 'gender', kind: 'same' },
     { label: 'Species', key: 'species', kind: 'set', join: ', ', near: 'Partly ' },
-    { label: 'Group', key: 'crew', kind: 'lead', near: 'Tied to ' },
-    { label: 'Hair', key: 'hair', kind: 'set', join: ', ', near: 'Partly ' },
-    { label: 'From', key: 'from', kind: 'set', join: ', ', near: 'Partly ' },
-    { label: 'Titles', key: 'titles', kind: 'number', show: String },
+    { label: 'Universe', key: 'universe', kind: 'same' },
     { label: 'First seen', key: 'arc', kind: 'step' },
-    { label: 'Last seen', key: 'last', kind: 'step' },
+    { label: 'Affiliation', key: 'crew', kind: 'lead', near: 'Tied to ' },
+    { label: 'Superpower', key: 'powers', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Weapon', key: 'weapons', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Origin', key: 'from', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Status', key: 'status', kind: 'same' },
+    { label: 'Alignment', key: 'side', kind: 'same' },
+    { label: 'Movies / series', key: 'seen', kind: 'titles', near: 'Shares one with ' },
   ],
 };
 
@@ -32,6 +35,7 @@ const CLUES = {
 function show({ key, kind, join, show }, c, steps) {
   const v = c[key];
   if (kind === 'step') return steps[v];
+  if (kind === 'titles') return v.slice(0, 2).map(i => steps[i]).join(', ') + (v.length > 2 ? ` +${v.length - 2} more` : '');
   if (kind === 'lead') return v[0] || 'None';
   if (kind === 'set') return v.join(join) || 'None';
   if (kind === 'place') return v[1] ? `${v[0]} (${v[1]})` : v[0];
@@ -43,7 +47,7 @@ function judge({ key, kind, loose = x => x }, guess, answer) {
   const overlap = () => a.map(loose).some(x => b.map(loose).includes(x));
   if (kind === 'same') return three(a === b);
   if (kind === 'lead') return three(a[0] === b[0], overlap());
-  if (kind === 'set') return three(a.length === b.length && a.every(x => b.includes(x)), overlap());
+  if (kind === 'set' || kind === 'titles') return three(a.length === b.length && a.every(x => b.includes(x)), overlap());
   if (kind === 'place') return three(a[0] === b[0] && a[1] === b[1], a[0] === b[0]);
   return a === b ? 'hit' : a === null || b === null ? 'miss' : b > a ? 'up' : 'down';
 }
@@ -54,12 +58,12 @@ const compare = (guess, answer, game) =>
 // Uses only guesses and their results, so it never reveals more than the board does.
 function deduce(guesses, answer, { clues, steps }) {
   return clues.map(clue => {
-    const { label, key, kind } = clue, rows = guesses.map(c => ({ v: c[key], text: show(clue, c, steps), result: judge(clue, c, answer) }));
+    const { label, key, kind } = clue, rows = guesses.map(c => ({ name: c.name, v: c[key], text: show(clue, c, steps), result: judge(clue, c, answer) }));
     const hit = rows.find(x => x.result === 'hit');
     if (hit) return { label, text: hit.text, sure: true };
     if (kind !== 'number' && kind !== 'step') {
       const near = rows.findLast(x => x.result === 'near');
-      return { label, text: !near ? '' : kind === 'place' ? near.v[0] : clue.near + near.text };
+      return { label, text: !near ? '' : kind === 'place' ? near.v[0] : clue.near + (kind === 'titles' ? near.name : near.text) };
     }
     if (rows.some(x => x.result === 'miss' && x.v !== null)) return { label, text: 'Unknown', sure: true };
     const step = kind === 'step', fmt = v => show(clue, { [key]: v }, steps);

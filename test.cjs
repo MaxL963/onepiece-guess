@@ -60,13 +60,19 @@ honest(CHARS, OP);
 // MCU
 const M = { clues: CLUES.mcu, steps: MCU.TITLES }, hero = n => MCU.CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 honest(MCU.CHARS, M);
-assert(MCU.CHARS.length > 900 && new Set(MCU.CHARS.map(c => c.name)).size === MCU.CHARS.length);
-for (const c of MCU.CHARS) assert(c.species[0] && c.hair[0] && c.from[0] && c.titles > 0 && c.arc <= c.last && MCU.TITLES[c.last] && (!c.known || c.mid), c.name);
-for (const n of ['Iron Man', 'Steve Rogers', 'Thanos', 'Groot', 'Drax the Destroyer', 'Loki', 'Shuri', 'Deadpool']) assert(hero(n).known, n);
+assert(MCU.CHARS.length > 3000 && new Set(MCU.CHARS.map(c => c.name)).size === MCU.CHARS.length);
+for (const c of MCU.CHARS) assert(c.species[0] && c.from[0] && c.universe && c.status && c.side && c.seen[0] === c.arc && c.seen.every(i => MCU.TITLES[i]) && (!c.known || c.mid), c.name);
+for (const n of ['Iron Man', 'Steve Rogers', 'Thanos', 'Groot', 'Drax the Destroyer', 'Loki', 'Shuri', 'Deadpool', 'Captain Marvel', 'Ant-Man', 'Gamora', 'Daredevil', 'Luke Cage']) assert(hero(n).known, n);
 assert.equal(MCU.TITLES[hero('Steve Rogers').arc], 'The First Avenger');
 for (const [n, g] of [['Thor', 'Avengers'], ['Rocket Raccoon', 'Guardians of the Galaxy'], ['Crossbones', 'Hydra']]) assert.equal(hero(n).crew[0], g);
 for (const [q, n] of [['tony stark', 'Iron Man'], ['captain america', 'Steve Rogers'], ['captain america', 'Sam Wilson'], ['black widow', 'Natasha Romanoff'], ['bucky', 'Winter Soldier'], ['peter parker', 'Spider-Man'], ['wanda', 'Scarlet Witch']])
   assert(search(MCU.CHARS, q).some(x => x.c.name === n), q);
+for (const [q, n] of [['tony stark', 'Iron Man'], ['peter parker', 'Spider-Man'], ['wanda maximoff', 'Scarlet Witch'], ['bruce banner', 'Hulk'], ['stephen strange', 'Doctor Strange'], ['thor', 'Thor'], ['loki', 'Loki'], ['peter quill', 'Star-Lord'], ['carol danvers', 'Captain Marvel'], ['matt murdock', 'Daredevil'], ['captain carter', 'Captain Carter']])
+  assert.equal(search(MCU.CHARS, q)[0].c.name, n, q + ' finds the main version first');
+for (const [n, k, v] of [['Thor', 'status', 'Alive'], ['Ant-Man', 'status', 'Alive'], ['Loki (TVA)', 'status', 'Alive'], ['Iron Man', 'status', 'Deceased'], ['Mister Fantastic', 'universe', 'Earth-828'], ['Deadpool', 'universe', 'Earth-10005'], ['Jemma Simmons', 'universe', 'Earth-616'],
+  ['Thanos', 'side', 'Villain'], ['Punisher', 'side', 'Anti-hero'], ['Thor', 'weapons', ['Hammer', 'Axe']], ['Hawkeye', 'powers', []], ['Quicksilver', 'powers', ['Super speed']]]) assert.deepEqual(hero(n)[k], v, n + ' ' + k);
+const mcuRow = Object.fromEntries(compare(hero('Hawkeye'), hero('Iron Man'), M).map(x => [x.label, x]));
+assert.equal(mcuRow['Movies / series'].result, 'near'); assert.equal(mcuRow.Superpower.value, 'None'); assert.equal(mcuRow.Alignment.result, 'hit');
 assert(!MCU.TITLES.some(t => /Doomsday/.test(t)), 'no Doomsday spoilers yet');
 for (const [d, n] of Object.entries(MCU.PINS)) assert.equal(dailyCharacter(MCU.CHARS, +d, MCU.PINS).name, n, 'locked MCU daily');
 

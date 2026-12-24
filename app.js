@@ -19,8 +19,8 @@ const GAMES = {
     name: 'MCU', tagline: "Who's behind the mask?", chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
     store: 'wtp-mcu-', first: 357, // December 24, 2026
     poster: ['Case file', 'Identity unknown'], stats: 'Your record', step: 'title', debut: 'First seen: ',
-    legend: ['Female', 'Avengers', 'Asgardian', '6', 'Endgame'],
-    spoilers: 'Spoilers: covers films and shows up to VisionQuest, but not Avengers: Doomsday.',
+    legend: ['Female', 'Asgardian, Human', 'Earth-616', 'Endgame', 'Thor'],
+    spoilers: 'Spoilers: covers films and shows up to VisionQuest, but not Avengers: Doomsday, so Status is from before that film.',
     owner: 'Marvel or Disney', wiki: ['MCU Wiki', 'https://marvelcinematicuniverse.fandom.com'],
   },
 };
