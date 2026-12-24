@@ -95,7 +95,7 @@ function hide(text, c) {
 }
 
 // The last four are Mayan lines with no translation on the wiki.
-const good = q => q.text.length >= 9 && q.text.length <= 260 && q.text.split(' ').length >= 2 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\([^)]*(:|\b(then|began|to laugh)\b)|(?=\p{L})\P{Script=Latin}|\*\*|translates? from|fuck|shit|bitch|nigg|barely twelve|sh'la|o'hool|kunalook|nukuch/iu.test(q.text);
+const good = q => q.text.length >= 9 && q.text.length <= 260 && q.text.split(' ').length >= 2 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\([^)]*(:|\b(then|began|to laugh)\b)|(?=\p{L})\P{Script=Latin}|\*\*|translates? from|barely twelve|sh'la|o'hool|kunalook|nukuch/iu.test(q.text);
 // "Luffy to Nami" is Luffy speaking. "Kurozumi Orochi" is not Kurozumi Kanjuro, "Luffy's dream" may be anyone, "Tony and Steve" is two people.
 const saidBy = (who, key) => who.startsWith(key) && !/^([\p{L}-]|\.\p{L}|\s+\p{Lu}|\s+of\b|,?\s*(and|&|\/)\s|,\s*\p{Lu}|'s (?!(final|last|famous|words|response|reply|reaction|warning|message|introduction|opinion|view|statement|declaration|answer|challenge|motto|catchphrase)\b))/u.test(who.slice(key.length));
 
