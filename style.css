@@ -153,6 +153,18 @@ button, input { font: inherit; color: inherit; }
 @keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
 .comet { opacity: 0; animation: comet 11s linear infinite; }
 @keyframes comet { 0%, 60% { opacity: 0; transform: translate(640px, 40px) rotate(12deg); } 63% { opacity: 1; } 74% { opacity: 1; } 78%, 100% { opacity: 0; transform: translate(1440px, 210px) rotate(12deg); } }
+/* The backdrop on every page (backdrop.js), and scenery that leans toward the pointer: --mx and --my run from -1 to 1 */
+#bg, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#bg { z-index: -1; } #fx { z-index: 1; }
+.menu, .rooms, .deck { z-index: 2; }
+.scene { --mx: 0; --my: 0; }
+.sun { translate: calc(var(--mx) * -12px) calc(var(--my) * -8px); }
+.ship { translate: calc(var(--mx) * 70px) calc(var(--my) * 6px); rotate: calc(var(--mx) * 4deg); }
+.cloud { translate: calc(var(--mx) * -34px) calc(var(--my) * -14px); } .cloud.slow { translate: calc(var(--mx) * -16px) calc(var(--my) * -8px); }
+.gulls { translate: calc(var(--mx) * 46px) calc(var(--my) * 26px); }
+.s2 { translate: calc((var(--mx) - 1) * 16px); } .s3 { translate: calc((var(--mx) - 1) * 34px); } /* never to the right: the waves end at the left edge */
+.beam { rotate: calc(var(--mx) * 26deg); }
+.heli { translate: 0 calc(var(--my) * 60px); }
 /* Paused by app.js while the scene is scrolled out of view */
 .scene.off * { animation-play-state: paused; }
 .menu { position: relative; width: 100%; max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
@@ -177,7 +189,7 @@ button, input { font: inherit; color: inherit; }
 .levels b { flex: 1; font-size: 1.12rem; }
 .levels small { color: var(--gray); font-size: var(--t-s); }
 .play:focus-visible, .levels button:focus-visible { outline: 0; box-shadow: inset 8px 0 0 var(--cyan), inset 0 4px 0 var(--cyan), inset 0 -4px 0 var(--cyan); }
-.deck { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s6) var(--s7); max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
+.deck { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--s6) var(--s7); max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
 .deck h2 { margin-bottom: var(--s4); }
 .legend { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
 .legend li { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: var(--s4); }
@@ -270,7 +282,7 @@ label.opt { cursor: pointer; }
 .friends .menu h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
 .friends .menu .lead { margin: var(--s3) 0 var(--s4); font-size: var(--t-m); text-wrap: balance; }
 .friends .warn:not(:empty) { width: fit-content; margin-bottom: var(--s3); padding: var(--s2) var(--s3); background: var(--navy); color: var(--alert); font-weight: 600; border-radius: var(--r); }
-.rooms { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--s5); max-width: var(--wide); margin: auto; padding: var(--s5) var(--s5) var(--s6); }
+.rooms { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--s5); max-width: var(--wide); margin: auto; padding: var(--s5) var(--s5) var(--s6); }
 .rooms h2 { font: 400 1.5rem/1.2 var(--display); }
 #fCreate { display: grid; gap: var(--s5); padding: var(--s5); background: var(--ocean); border-radius: var(--r); }
 #fCreate > .btn { min-height: 60px; font: 400 1.3rem/1.2 var(--display); }

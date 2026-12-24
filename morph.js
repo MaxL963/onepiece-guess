@@ -54,7 +54,7 @@ const morph = (() => {
         const at = x => { const k = ((x % width) + width) % width / STEP, j = Math.floor(k); return base + mix(crest[j], crest[j + 1] ?? crest[0], k - j); };
         return { ...l, el: wave, at, city: roofs(city[i]) };
       }),
-      ship: [...op.querySelectorAll('.ship path:not(.flag)')].flatMap(p => p.getAttribute('d').split(/(?=M)/)).map(outline),
+      ship: [...op.querySelectorAll('.ship:not(.crest) path:not(.flag)')].flatMap(p => p.getAttribute('d').split(/(?=M)/)).map(outline),
       tower: BOXES.map(([a, b, c, d]) => outline(`M${a} ${b}H${c}V${d}H${a}z`)),
       clouds: [op, mcu].map(s => [...s.querySelectorAll('.cloud.slow path')].map(p => outline(p.getAttribute('d')))),
     };
