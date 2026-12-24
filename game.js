@@ -21,6 +21,31 @@ function compare(guess, answer, arcs) {
   ].map(([label, value, result]) => ({ label, value, result }));
 }
 
+// What the guesses so far prove about the answer, one line per clue ('' = nothing yet).
+// Uses only guesses and their results, so it never reveals more than the board does.
+function deduce(guesses, answer, arcs) {
+  const rows = guesses.map(c => ({ c, r: compare(c, answer, arcs) }));
+  const NEAR = { Affiliation: 'Tied to ', 'Devil Fruit': 'Close to ', Haki: 'Partly ' };
+  const NUM = { 'Last Bounty': ['bounty', fmtBounty], Height: ['height', h => h + ' cm'], 'First arc': ['arc', a => arcs[a]] };
+  return ['Gender', 'Affiliation', 'Devil Fruit', 'Haki', 'Last Bounty', 'Height', 'Origin', 'First arc'].map((label, i) => {
+    const hit = rows.find(x => x.r[i].result === 'hit');
+    if (hit) return { label, text: hit.r[i].value, sure: true };
+    if (!NUM[label]) {
+      const near = rows.findLast(x => x.r[i].result === 'near');
+      return { label, text: !near ? '' : label === 'Origin' ? near.c.origin[0] : NEAR[label] + near.r[i].value };
+    }
+    const [key, fmt] = NUM[label];
+    if (rows.some(x => x.r[i].result === 'miss' && x.c[key] !== null)) return { label, text: 'Unknown', sure: true };
+    const lo = Math.max(...rows.filter(x => x.r[i].result === 'up').map(x => x.c[key]));
+    const hi = Math.min(...rows.filter(x => x.r[i].result === 'down').map(x => x.c[key]));
+    const [over, under] = key === 'arc' ? ['After ', 'Before '] : ['Over ', 'Under '];
+    if (key === 'arc' && hi - lo === 2) return { label, text: arcs[lo + 1], sure: true };
+    const text = lo > -Infinity && hi < Infinity ? (key === 'arc' ? `After ${fmt(lo)}, before ${fmt(hi)}` : `${fmt(lo).replace(' cm', '')} to ${fmt(hi)}`)
+      : lo > -Infinity ? over + fmt(lo) : hi < Infinity ? under + fmt(hi) : '';
+    return { label, text };
+  });
+}
+
 // Days since 2026-01-01 in the player's own calendar.
 const dayNumber = (d = new Date()) =>
   Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
@@ -55,4 +80,4 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-if (typeof module !== 'undefined') module.exports = { compare, dayNumber, dailyCharacter, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { compare, deduce, dayNumber, dailyCharacter, search, fmtBounty };

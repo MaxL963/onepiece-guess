@@ -1,7 +1,7 @@
 // Run: node test.cjs
 const assert = require('node:assert');
 const { ARCS, CHARS } = require('./data.js');
-const { compare, dayNumber, dailyCharacter, search } = require('./game.js');
+const { compare, deduce, dayNumber, dailyCharacter, search } = require('./game.js');
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
 
@@ -26,6 +26,18 @@ assert.equal(nz.Gender, 'miss'); assert.equal(nz.Affiliation, 'hit'); assert.equ
 assert.equal(nz.Height, 'up'); assert.equal(nz.Origin, 'near'); assert.equal(nz['First arc'], 'down');
 assert.equal(row('Roronoa Zoro', 'Nami').Height, 'down');
 assert.equal(row('Buggy', 'Shanks').Affiliation, 'near', 'both ex-Roger Pirates');
+
+// poster: right phrasing, and everything marked sure is true
+const facts = (gs, a) => Object.fromEntries(deduce(gs.map(get), get(a), ARCS).map(x => [x.label, x.text]));
+assert.deepEqual(facts([], 'Nami').Gender, '');
+assert.equal(facts(['Roronoa Zoro'], 'Nami').Height, 'Under 181 cm');
+assert.equal(facts(['Roronoa Zoro', 'Tony Tony Chopper'], 'Nami').Height, '90 to 181 cm');
+assert.equal(facts(['Shanks'], 'Buggy').Affiliation, 'Tied to Red Hair Pirates');
+for (let i = 0; i < 3000; i++) {
+  const pick = k => CHARS[(i * k + k) % CHARS.length], a = pick(7);
+  const truth = compare(a, a, ARCS);
+  deduce([pick(13), pick(101), pick(389)], a, ARCS).forEach((d, k) => d.sure && assert.equal(d.text, truth[k].value, a.name + ' ' + d.label));
+}
 
 // daily: stable, and no repeat within one full cycle
 const n = CHARS.filter(c => c.known).length;

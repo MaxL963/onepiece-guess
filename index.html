@@ -4,82 +4,125 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Who's That Pirate?</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url(fonts/barlow-700.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-semi-condensed-600.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-semi-condensed-700.woff2) format("woff2"); }
+@font-face { font-family: "Holtwood One SC"; font-weight: 400; font-display: swap; src: url(fonts/holtwood-one-sc-400.woff2) format("woff2"); }
+
 :root {
-  --sea: #0d3b4f; --deep: #082a39; --line: #2b6178; --foam: #eef6f4; --dim: #a9c6cd;
-  --paper: #ecd9ac; --ink: #3a2412; --straw: #f3c33c;
-  --hit: #1d7a4b; --near: #96660a; --miss: #a83a32;
+  --sea: #0b4f8a; --deep: #083963; --foam: #f3f8fc; --mist: #cbe0f1;
+  --straw: #f6c945; --ribbon: #c8322b; --paper: #efdcae; --worn: #d9bf85; --ink: #33200f;
+  --hit: #147a48; --near: #8f5c00; --miss: #b8332b;
+  --wood: "Holtwood One SC", Rockwell, serif; --tight: "Barlow Semi Condensed", Barlow, sans-serif;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: var(--sea); color: var(--foam); font: 500 1rem/1.4 Barlow, system-ui, sans-serif; min-height: 100vh; }
-main { max-width: 1120px; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
-h1 { font: 400 clamp(1.5rem, 5vw, 2.3rem)/1.1 "Alfa Slab One", Rockwell, serif; margin: 0; color: var(--straw); }
+body { margin: 0; background: var(--sea); color: var(--foam); font: 500 1rem/1.45 Barlow, system-ui, sans-serif; min-height: 100vh; }
+.wrap, main { max-width: 1152px; margin: 0 auto; padding: 0 1rem; }
+main { padding-bottom: 4rem; }
 button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; border-radius: 6px; padding: .6rem 1rem; font-weight: 700; background: var(--line); }
-button:hover { filter: brightness(1.15); }
+button { cursor: pointer; border: 0; border-radius: 4px; padding: .6rem 1rem; font-weight: 700; background: var(--deep); }
+button:hover { background: #052a4a; }
 button.main { background: var(--straw); color: var(--ink); }
+button.main:hover { background: #ffdb6b; }
 :focus-visible { outline: 3px solid var(--straw); outline-offset: 2px; }
-.modes { display: flex; background: var(--deep); border-radius: 8px; padding: 4px; }
+
+/* Straw hat: yellow crown, red ribbon */
+header { background: var(--straw); color: var(--ink); border-bottom: 10px solid var(--ribbon); }
+header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: .8rem; }
+h1 { font: 400 clamp(1.25rem, 5.4vw, 2.1rem)/1.1 var(--wood); margin: 0; }
+.modes { display: flex; gap: 4px; }
 .modes button { background: none; }
-.modes button[aria-pressed=true] { background: var(--straw); color: var(--ink); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 1.25rem 0 .75rem; color: var(--dim); }
-.bar p { margin: 0; }
-.bar select { background: var(--deep); border: 1px solid var(--line); border-radius: 6px; padding: .4rem .5rem; color: var(--foam); }
+.modes button:hover { background: #e2b22b; }
+.modes button[aria-pressed=true] { background: var(--ink); color: var(--straw); }
+header :focus-visible { outline-color: var(--ink); }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; min-height: 2.8rem; margin: 1.1rem 0 .6rem; color: var(--mist); }
+.bar p { margin: 0 auto 0 0; }
+.bar select { background: var(--deep); border: 0; border-radius: 4px; padding: .55rem .6rem; color: var(--foam); }
 .finder { position: relative; }
-.finder input { width: 100%; padding: .9rem 1rem; font-size: 1.15rem; background: var(--foam); color: #0b2733; border: 0; border-radius: 8px; }
-.finder input::placeholder { color: #4d6a73; }
-#list { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none; background: var(--foam); color: #0b2733; border-radius: 8px; box-shadow: 0 10px 30px #0008; max-height: min(55vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
-#list li { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; border-radius: 6px; cursor: pointer; }
-#list li[aria-selected=true] { background: #c5dde0; }
-#list small { color: #45626b; }
-.face { width: 46px; height: 46px; flex: none; border-radius: 6px; object-fit: cover; object-position: top; background: var(--line); }
-.key { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; margin: .9rem 0 1.25rem; padding: 0; list-style: none; font-size: .9rem; color: var(--dim); }
-.key i { display: inline-block; width: .85em; height: .85em; border-radius: 3px; margin-right: .4em; vertical-align: -1px; }
+.finder input { width: 100%; padding: .9rem 1rem; font-size: 1.2rem; background: #fff; color: var(--ink); border: 0; border-radius: 4px; }
+.finder input::placeholder { color: #66594d; }
+#list { position: absolute; z-index: 5; inset: calc(100% + 6px) 0 auto; margin: 0; padding: 4px; list-style: none; background: #fff; color: var(--ink); border-radius: 4px; box-shadow: 0 12px 32px #04203a99; max-height: min(55vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
+#list li { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; border-radius: 3px; cursor: pointer; font-weight: 600; line-height: 1.25; }
+#list li:hover { background: #eef4f9; }
+#list li[aria-selected=true] { background: var(--straw); }
+#list small { font-weight: 500; color: #5a4a3b; }
+.face { width: 46px; height: 46px; flex: none; border-radius: 3px; object-fit: cover; object-position: top; background: var(--deep); }
+
+.result { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+.result h2 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
+.result p { margin: 0 auto 0 0; color: var(--mist); }
+.result div { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+/* The wanted poster: blank at first, filled in by every guess */
+.poster { display: grid; grid-template-columns: 214px 1fr; gap: 0 1.6rem; margin: 1rem 0 1.25rem; padding: 1.1rem 1.3rem; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 8px var(--ink); }
+.photo { width: 214px; height: 214px; border: 4px solid var(--ink); background: var(--worn); }
+.photo img, .photo svg { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.found .photo img { animation: reveal .7s ease-out both; }
+@keyframes reveal { from { filter: brightness(0) sepia(1); } }
+.poster h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; margin: 0; font: 400 2.5rem/1.05 var(--wood); }
+.poster h2 span { font-size: 1.35rem; }
+.poster dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem 1.1rem; margin: .8rem 0 0; }
+.poster dl div { border-bottom: 2px solid var(--ink); padding-bottom: .2rem; min-height: 4.1rem; }
+.poster dt { font-size: .85rem; color: #5b3f22; }
+.poster dd { margin: 0; font: 600 1.2rem/1.12 var(--tight); }
+.poster dd.sure { font-weight: 700; color: #0c5b34; }
+.poster dd.fresh { animation: ink .35s both; animation-delay: calc(var(--i) * 110ms + .2s); }
+@keyframes ink { from { opacity: 0; } }
+
+.key { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .92rem; color: var(--mist); }
+.key i { display: inline-block; width: .85em; height: .85em; border-radius: 2px; margin-right: .4em; vertical-align: -1px; }
 .hit { background: var(--hit); } .near { background: var(--near); } .miss, .up, .down { background: var(--miss); }
-#board { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
-#board > li { display: grid; grid-template-columns: 128px repeat(8, minmax(0, 1fr)); gap: 5px; }
-.who { display: flex; flex-direction: column; justify-content: center; gap: .3rem; font-weight: 700; font-size: .92rem; line-height: 1.15; }
+.cols, #board > li { display: grid; grid-template-columns: 128px repeat(8, minmax(0, 1fr)); gap: 4px; }
+.cols { position: sticky; top: 0; z-index: 2; background: var(--sea); padding: .5rem 0; text-align: center; font-weight: 600; font-size: .92rem; }
+.cols span:first-child { text-align: left; }
+#board { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.who { display: flex; flex-direction: column; gap: .3rem; font-weight: 700; font-size: .95rem; line-height: 1.15; }
 .who .face { width: 120px; height: 120px; }
-.tile { border-radius: 6px; padding: .4rem .35rem; min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 600; font-size: .88rem; line-height: 1.15; overflow-wrap: anywhere; }
-.tile span { font-size: .72rem; font-weight: 600; margin-bottom: .3rem; }
-.tile b { font-size: 1.15rem; line-height: 1; margin-top: .3rem; }
+.tile { border-radius: 3px; padding: .4rem .3rem; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 600 1rem/1.12 var(--tight); overflow-wrap: anywhere; }
+.tile span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tile b { font-size: 1.25rem; line-height: 1; margin-top: .4rem; }
 .new .tile { animation: flip .4s both; animation-delay: calc(var(--i) * 110ms); }
 @keyframes flip { from { transform: rotateX(90deg); opacity: 0; } }
-#end { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.25rem 2rem; margin: 1rem 0 1.5rem; }
-.poster { width: 230px; background: var(--paper); color: var(--ink); padding: 12px 14px 14px; text-align: center; box-shadow: 0 8px 24px #0006; }
-.poster h2 { font: 400 2.1rem/1 "Alfa Slab One", Rockwell, serif; margin: 0 0 8px; }
-.poster img { width: 100%; height: 190px; object-fit: cover; object-position: top; border: 3px solid var(--ink); display: block; background: #cdb784; }
-.poster strong { display: block; font: 400 1.15rem/1.15 "Alfa Slab One", Rockwell, serif; margin: 10px 0 4px; }
-.poster p { margin: 0; font-weight: 700; }
-.result { max-width: 340px; }
-.result h2 { margin: 0 0 .3rem; font-size: 1.5rem; line-height: 1.2; }
-.result p { margin: 0 0 1rem; }
-.result div { display: flex; flex-wrap: wrap; gap: .5rem; }
-footer { margin-top: 2.5rem; font-size: .85rem; color: var(--dim); }
+
+footer { margin-top: 2.5rem; font-size: .88rem; color: var(--mist); max-width: 75ch; }
 footer a { color: inherit; }
+
 @media (max-width: 800px) {
-  #board > li { grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--deep); border-radius: 8px; padding: 8px; }
-  .who { grid-column: 1 / -1; flex-direction: row; justify-content: flex-start; align-items: center; font-size: 1.05rem; }
-  .who .face { width: 44px; height: 44px; }
-  .tile { min-height: 84px; font-size: .82rem; }
+  .poster { grid-template-columns: 92px 1fr; gap: .7rem .9rem; padding: .95rem; }
+  .photo { width: 92px; height: 92px; border-width: 3px; }
+  .poster h2 { font-size: clamp(1.6rem, 8vw, 2.3rem); flex-direction: column; align-self: center; gap: .2rem; }
+  .poster h2 span { font-size: 1rem; }
+  .poster .facts { display: contents; }
+  .poster dl { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: .4rem .9rem; margin: 0; }
+  .poster dl div { min-height: 3.1rem; }
+  .poster dd { font-size: 1.05rem; }
+  .cols { display: none; }
+  #board > li { grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--deep); border-radius: 4px; padding: 8px; }
+  .who { grid-column: 1 / -1; flex-direction: row; align-items: center; font-size: 1.1rem; }
+  .who .face { width: 52px; height: 52px; }
+  .tile { height: auto; min-height: 88px; padding-inline: 1px; font-size: .86rem; }
+  .tile span { position: static; width: auto; height: auto; clip-path: none; font-size: .78rem; margin-bottom: .25rem; }
+  .tile b { margin-top: .25rem; font-size: 1.1rem; }
 }
-@media (prefers-reduced-motion: reduce) { .new .tile { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .new .tile, .poster dd.fresh, .found .photo img { animation: none; } }
 </style>
 </head>
 <body>
-<main>
-  <header>
+<header>
+  <div class="wrap">
     <h1>Who's That Pirate?</h1>
     <div class="modes" role="group" aria-label="Game mode">
       <button id="mDaily">Daily</button><button id="mPractice">Practice</button>
     </div>
-  </header>
-
+  </div>
+</header>
+<main>
   <div class="bar">
     <p id="status" role="status"></p>
     <label id="poolBox">Characters: <select id="pool"><option value="known">Well-known</option><option value="mid">Deep cuts</option><option value="all">Everyone</option></select></label>
@@ -91,18 +134,20 @@ footer a { color: inherit; }
     <ul id="list" role="listbox" aria-label="Characters" hidden></ul>
   </div>
 
-  <section id="end" aria-live="polite" hidden></section>
+  <section id="end" class="result" aria-live="polite" hidden></section>
+  <section id="poster" class="poster" aria-label="What you know so far"></section>
 
-  <ul class="key" aria-label="Colour key">
+  <ul class="key" id="key" aria-label="Colour key">
     <li><i class="hit"></i>✓ match</li><li><i class="near"></i>~ partly right</li><li><i class="miss"></i>✕ wrong</li>
     <li>▲ answer is higher or later</li><li>▼ answer is lower or earlier</li>
   </ul>
+  <div class="cols" id="cols" aria-hidden="true"><span>Your guess</span><span>Gender</span><span>Affiliation</span><span>Devil Fruit</span><span>Haki</span><span>Last Bounty</span><span>Height</span><span>Origin</span><span>First arc</span></div>
   <ol id="board" aria-label="Your guesses"></ol>
 
   <footer>Spoilers: clues use the latest manga chapters. Fan project, not affiliated with Eiichiro Oda, Shueisha or Toei. Character data and images from the <a href="https://onepiece.fandom.com">One Piece Wiki</a> (text CC BY-SA).</footer>
 </main>
 <script src="data.js?v=913b38cb"></script>
-<script src="game.js?v=d9ce546b"></script>
+<script src="game.js?v=94f276ba"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MARK = { hit: '✓', near: '~', miss: '✕', up: '▲', down: '▼' };
@@ -161,9 +206,25 @@ function row(c, isNew) {
       return d;
     }));
 }
-function render(note) {
+const BLANK = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#33200f" d="M8 100c2-20 14-27 31-31v-7c-8-5-13-15-13-27 0-17 10-28 24-28s24 11 24 28c0 12-5 22-13 27v7c17 4 29 11 31 31z"/><text x="50" y="50" font-size="34" font-weight="700" text-anchor="middle" fill="#efdcae" font-family="Holtwood One SC, Rockwell, serif">?</text></svg>';
+function poster(fresh) {
+  const facts = deduce(over ? [...guesses, answer] : guesses, answer, ARCS);
+  const before = fresh ? deduce(guesses.slice(0, -1), answer, ARCS) : facts;
+  const photo = el('div', { className: 'photo' });
+  if (over) { const f = face(answer, ''); f.loading = 'eager'; f.src = f.src.replace('/160', '/420'); photo.append(f); } else photo.innerHTML = BLANK;
+  $('poster').className = 'poster' + (over ? ' found' : '');
+  $('poster').replaceChildren(photo, el('div', { className: 'facts' },
+    el('h2', {}, 'Wanted', el('span', { textContent: over ? answer.name : 'Name unknown' })),
+    el('dl', {}, ...facts.map((f, i) => {
+      const dd = el('dd', { textContent: f.text || '?', className: (f.sure ? 'sure' : '') + (f.text !== before[i].text ? ' fresh' : '') });
+      dd.style.setProperty('--i', i);
+      return el('div', {}, el('dt', { textContent: f.label }), dd);
+    }))));
+}
+function render(note, fresh) {
   const n = guesses.length;
-  $('status').textContent = note || (mode === 'daily' ? `Daily #${today + 1}. ` : '') + (n ? `${n} ${n === 1 ? 'guess' : 'guesses'} so far.` : 'Guess anyone to get your first clues.');
+  poster(fresh); $('key').hidden = $('cols').hidden = !n;
+  $('status').textContent = note || (mode === 'daily' ? `Daily #${today + 1}. ` : '') + (n ? `${n} ${n === 1 ? 'guess' : 'guesses'} so far.` : 'Guess anyone. Every guess fills in the poster.');
   if (over) $('status').textContent = mode === 'daily' ? `Daily #${today + 1} finished.` : 'Round finished.';
   $('finder').hidden = !!over; $('giveUp').hidden = !!over || !n; $('end').hidden = !over;
   if (!over) return $('end').replaceChildren();
@@ -171,12 +232,9 @@ function render(note) {
   const share = el('button', { textContent: 'Copy result', onclick: copy });
   const next = el('button', { className: 'main', textContent: mode === 'daily' ? 'Play practice' : 'Next character', onclick: () => start('practice', true) });
   $('end').replaceChildren(
-    el('div', { className: 'poster' }, el('h2', { textContent: 'WANTED' }), face(answer, ''), el('strong', { textContent: answer.name }),
-      el('p', { textContent: answer.bounty ? '฿ ' + answer.bounty.toLocaleString('en-US') : answer.bounty === null ? 'Bounty unknown' : 'No bounty' })),
-    el('div', { className: 'result' },
       el('h2', { textContent: over === 'won' ? `Got it in ${n} ${n === 1 ? 'guess' : 'guesses'}!` : `It was ${answer.name}.` }),
       el('p', { textContent: mode === 'daily' ? `Daily streak: ${st.streak}. Best: ${st.best}. New character at midnight.` : 'Another one is ready when you are.' }),
-      el('div', {}, next, share)));
+      el('div', {}, next, share));
 }
 function finish(result) {
   over = result;
@@ -196,7 +254,7 @@ function guess(c) {
   let note;
   if (c === answer) finish('won');
   else if (compare(c, answer, ARCS).every(t => t.result === 'hit')) note = `Every clue matches, but it isn't ${c.name}. Someone very similar!`;
-  save(); render(note);
+  save(); render(note, true);
 }
 async function copy(e) {
   const title = mode === 'daily' ? `Who's That Pirate? Daily #${today + 1}` : "Who's That Pirate? Practice";
