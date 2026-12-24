@@ -6,7 +6,7 @@ const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
 
 // data
-assert(CHARS.length > 400);
+assert(CHARS.length > 900);
 assert.equal(new Set(CHARS.map(c => c.name)).size, CHARS.length, 'names unique');
 for (const c of CHARS) assert(ARCS[c.arc] && c.origin[0] && c.bounty !== undefined && !Number.isNaN(c.height), c.name);
 const luffy = get('Monkey D. Luffy');
@@ -16,6 +16,8 @@ assert.equal(get('Buggy').height, 192);
 assert.equal(get('Sabo').height, 187);
 
 for (const n of ['Roronoa Zoro', 'Sanji', 'Shanks', 'Trafalgar D. Water Law', 'Portgas D. Ace']) assert(get(n).known, n + ' is well-known');
+
+for (const c of CHARS) assert(!c.known || c.mid, c.name + ' tiers nest');
 
 // rules
 for (const c of CHARS) assert(compare(c, c, ARCS).every(x => x.result === 'hit'), c.name);

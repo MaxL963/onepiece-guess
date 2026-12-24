@@ -81,7 +81,7 @@ footer a { color: inherit; }
 
   <div class="bar">
     <p id="status" role="status"></p>
-    <label id="poolBox">Characters: <select id="pool"><option value="known">Well-known</option><option value="all">Everyone</option></select></label>
+    <label id="poolBox">Characters: <select id="pool"><option value="known">Well-known</option><option value="mid">Deep cuts</option><option value="all">Everyone</option></select></label>
     <button id="giveUp">Give up</button>
   </div>
 
@@ -137,7 +137,7 @@ function start(m, fresh) {
     answer = s && byName.get(s.answer);
     if (!answer) {
       s = null;
-      const pool = $('pool').value === 'all' ? CHARS : CHARS.filter(c => c.known);
+      const pool = $('pool').value === 'all' ? CHARS : CHARS.filter(c => c[$('pool').value]);
       answer = pool[Math.floor(Math.random() * pool.length)];
     }
   }
@@ -243,6 +243,7 @@ $('q').onkeydown = e => {
 $('mDaily').onclick = () => start('daily');
 $('mPractice').onclick = () => start('practice');
 $('giveUp').onclick = () => { if (confirm('Give up and show the answer?')) { finish('lost'); save(); render(); } };
+for (const o of $('pool').options) o.text += ` (${o.value === 'all' ? CHARS.length : CHARS.filter(c => c[o.value]).length})`;
 $('pool').value = store.get('pool', 'known');
 $('pool').onchange = () => { store.set('pool', $('pool').value); start('practice', true); };
 start('daily');
