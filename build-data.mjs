@@ -34,9 +34,22 @@ async function downloadChapters() {
   return out;
 }
 
+// The "Haki" part of each page: some users are only described there, not tagged.
+async function downloadHaki(titles) {
+  const out = {}, batches = [];
+  for (let i = 0; i < titles.length; i += 40) batches.push(titles.slice(i, i + 40));
+  await pooled(batches, b => apiAll({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: b.join('|') },
+    j => j.query.pages.forEach(p => {
+      const t = p.revisions?.[0].slots.main.content.match(/^=+ *Haki *=+ *$([\s\S]*?)(?=^=)/m);
+      if (t) out[p.title] = t[1].trim().slice(0, 600);
+    })));
+  return out;
+}
+
 const cacheFile = process.argv[2];
 const raw = cacheFile && fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : await download();
 raw.chapters ??= await downloadChapters();
+raw.haki ??= await downloadHaki(raw.pages.filter(p => p.pp?.infoboxes).map(p => p.title));
 if (cacheFile) fs.writeFileSync(cacheFile, JSON.stringify(raw));
 
 // ---------- parsing ----------
@@ -45,13 +58,13 @@ const arcs = [...raw.arcs.matchAll(/^====\[\[(.+?) Arc\]\]====[\s\S]*?Arc Chapte
 const arcOf = ch => arcs.findLastIndex(a => a.start <= ch);
 
 // Titles and alliances are not crews; using them would make strangers "match".
-const NOT_CREWS = /^(Four Emperors|Seven Warlords of the Sea|Clan of D\.|Straw Hat Grand Fleet|Ninja-Pirate-Mink-Samurai Alliance|Worst Generation|Criminal brand|(his|her|their) own )/i;
+const NOT_CREWS = /^(Four Emperors|Seven Warlords of the Sea|Clan of D\.|Straw Hat Grand Fleet|Ninja-Pirate-Mink-Samurai Alliance|Worst Generation|Criminal brand|(his|her|their) |Slavery)/i;
 const people = new Set(raw.pages.map(p => p.title)); // a person is not a crew
 function affiliations(s, self) {
   const list = split(s).map(x => ({
     former: /\(.*(former|defected|resigned|disbanded|revoked|temporary|espionage)/i.test(x),
     name: x.replace(/\s*\(.*$/, '').replace(/ \d+\w\w Division$/, '').replace(/^Marines? .*(Branch|Corps|Headquarters).*$/, 'Marines')
-      .replace(/^Charlotte Family$/, 'Big Mom Pirates').replace(/^Subordinate of/, 'Subordinates of').trim(),
+      .replace(/^Charlotte Family$/, 'Big Mom Pirates').replace(/^Subordinate of/, 'Subordinates of').replace('\\', '/').trim(),
   })).filter(x => x.name && !NOT_CREWS.test(x.name) && x.name !== self && !people.has(x.name));
   list.sort((a, b) => a.former - b.former);
   return [...new Set(list.map(x => x.name))];
@@ -76,6 +89,7 @@ function fruits(f, cats) {
 
 const FIXES = { // wiki infobox lists the pre-reveal type first
   'Monkey D. Luffy': { fruit: ['Mythical Zoan'] },
+  'Rimoshifu Killingham': { haki: ['Observation'] }, 'Shepherd Sommers': { haki: ['Armament'] }, // shown on their pages, not tagged yet
 };
 const NICKNAMES = { // searchable names the wiki infobox lacks
   Bentham: ['Mr. 2 Bon Clay'], Usopp: ['God Usopp'], Hatchan: ['Octopus Hachi'], 'Kurozumi Tama': ['O-Tama'], Franky: ['Cutty Flam'], Camie: ['Keimi'], Aramaki: ['Greenbull'],
@@ -98,8 +112,9 @@ for (const p of raw.pages) {
   const debut = first.match(/Chapter ([1-9]\d*)(?!\d)(?! \(cover)/) || first.match(/^Chapter ([1-9]\d*)(?!\d)/);
   if (!debut || !f.img) continue;
   const name = p.title.replace(/^Vegapunk\//, '').replace(/ \(.*\)$/, '');
-  const bounty = f.bounty === undefined ? 0 : +(f.bounty.match(/\d[\d,]*/)?.[0].replace(/,/g, '')) || null;
+  const bounty = f.bounty === undefined ? 0 : +(f.bounty.match(/\d{1,3}(,\d{3})+|\d+/)?.[0].replace(/,/g, '')) || null;
   const haki = Object.keys(HAKI).filter(k => p.cats.includes(HAKI[k]));
+  const said = raw.haki[p.title] || '', vice = /all vice admirals possess|every vice admiral/i.test(said); // "all vice admirals possess Haki, so he can too"
   const c = {
     name,
     aka: [...new Set([...(NICKNAMES[name] || []), ...split(f.ename), ...split(f.epithet), ...split(f.alias)]
@@ -108,10 +123,10 @@ for (const p of raw.pages) {
     gender: p.cats.includes('Female Characters') ? 'Female' : p.cats.includes('Male Characters') ? 'Male' : 'Other / unknown',
     crew: affiliations(f.affiliation, name),
     fruit: fruits(f, p.cats),
-    haki: haki.length || !p.cats.includes('Haki Users') ? haki : ['Unknown'], // has Haki, type not shown yet
+    haki: haki.length || !(vice || p.cats.includes('Haki Users')) ? haki : ['Unknown'], // has Haki, type not shown yet
     bounty,
     height: height(f.height),
-    origin: [f.origin?.replace(/\s*[(;].*$/, '') || 'Unknown', f.origin?.match(/\(([^)]+)\)/)?.[1] || ''],
+    origin: [f.origin?.replace(/\s*[(;].*$/, '') || 'Unknown', f.origin?.match(/\((?!On a |At a )([^)]+)\)/)?.[1] || ''],
     arc: arcOf(+debut[1]),
     ...FIXES[name],
   };
