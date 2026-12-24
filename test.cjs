@@ -1,6 +1,6 @@
 // Run: node test.cjs
 const assert = require('node:assert');
-const { ARCS, CHARS } = require('./data.js');
+const { ARCS, CHARS, PINS } = require('./data.js');
 const { compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
@@ -18,6 +18,11 @@ assert.equal(get('Sabo').height, 187);
 for (const n of ['Roronoa Zoro', 'Sanji', 'Shanks', 'Trafalgar D. Water Law', 'Portgas D. Ace']) assert(get(n).known, n + ' is well-known');
 
 for (const c of CHARS) assert(!c.known || c.mid, c.name + ' tiers nest');
+
+for (const n of ['Monkey D. Garp', 'Camie', 'Pappag', 'Hina']) get(n); // debuted on a chapter cover
+assert(get('Monkey D. Garp').known);
+for (const n of ['Z', 'Ain', 'Binz']) assert(!CHARS.some(c => c.name === n), n + ' is movie-only');
+for (const [d, n] of Object.entries(PINS)) assert.equal(dailyCharacter(CHARS, +d, PINS).name, n, 'locked daily');
 
 // rules
 for (const c of CHARS) assert(compare(c, c, ARCS).every(x => x.result === 'hit'), c.name);

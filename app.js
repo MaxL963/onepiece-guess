@@ -71,7 +71,7 @@ function start(m, fresh) {
   mode = m; today = dayNumber();
   let s;
   if (mode === 'daily') {
-    answer = dailyCharacter(CHARS, today);
+    answer = dailyCharacter(CHARS, today, PINS);
     s = store.get('daily');
     if (s?.day !== today) s = null;
   } else {
@@ -363,7 +363,7 @@ $('legend').append(...[
 
 // A daily finished before the logbook existed still counts.
 const old = store.get('daily');
-if (old?.over && !store.get('log')) record({ mode: 'daily', day: old.day, name: dailyCharacter(CHARS, old.day).name, won: old.over === 'won', n: old.guesses.length });
+if (old?.over && !store.get('log')) record({ mode: 'daily', day: old.day, name: dailyCharacter(CHARS, old.day, PINS).name, won: old.over === 'won', n: old.guesses.length });
 
 $('skip').onclick = e => { e.preventDefault(); $('main').focus(); };
 document.addEventListener('visibilitychange', () => { // came back after midnight

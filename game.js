@@ -61,7 +61,10 @@ const dayNumber = (d = new Date()) =>
   Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
 
 // Fixed shuffle, so nobody repeats until the whole well-known pool has been used.
-function dailyCharacter(chars, day) {
+// pins: { day: name } answers kept from before a roster update.
+function dailyCharacter(chars, day, pins = {}) {
+  const pinned = chars.find(c => c.name === pins[day]);
+  if (pinned) return pinned;
   const pool = chars.filter(c => c.known).sort((a, b) => a.name < b.name ? -1 : 1);
   let s = 1997;
   const rand = () => { // mulberry32
