@@ -1,0 +1,14 @@
+<body style="margin:0;background:#0b1638"><script type="module">
+// ?s=far|mid|near  &k= : paints one drifting strip, saves it, shows it at dusk with a light in the middle
+import {canvas,save,rand,noise} from './paint.js';import {strip,heap,mist,cloud} from './clouds.js';
+const q=new URLSearchParams(location.search),n=q.get('s'),W=2048,t=performance.now();
+const S={
+ far:[250,1,11,[(s,d)=>mist(s,60+d,70,430,16),(s,d)=>heap(s,300+d,160,120,46,4,30,{eng:5,round:18,line:1.9}),(s,d)=>mist(s,520+d,200,520,14),(s,d)=>heap(s,840+d,120,90,34,3,24,{eng:5,round:16,line:1.8}),(s,d)=>mist(s,1010+d,60,360,13),(s,d)=>heap(s,1240+d,175,170,60,4,36,{eng:5,round:20,line:2,lean:.4}),(s,d)=>mist(s,1420+d,130,520,17),(s,d)=>heap(s,1720+d,96,110,40,3,28,{eng:5,round:18,line:1.9}),(s,d)=>mist(s,1700+d,215,380,13)]],
+ mid:[330,1.1,23,[(s,d)=>mist(s,20+d,90,470,24),(s,d)=>heap(s,250+d,245,210,86,4,54,{lean:-.4}),(s,d)=>mist(s,560+d,170,560,26),(s,d)=>heap(s,800+d,130,120,50,3,36,{eng:5.5,line:2.2}),(s,d)=>heap(s,1090+d,262,260,104,5,62,{lean:.5}),(s,d)=>mist(s,1290+d,70,430,22),(s,d)=>heap(s,1560+d,200,170,72,4,46),(s,d)=>mist(s,1640+d,285,470,28),(s,d)=>heap(s,1880+d,150,130,60,3,42,{eng:5.5,line:2.3})]],
+ near:[330,1.3,37,[(s,d)=>heap(s,240+d,262,400,140,5,92,{lean:-.5,eng:7,line:3}),(s,d)=>heap(s,640+d,300,240,60,4,56,{eng:6.5}),(s,d)=>heap(s,1000+d,285,330,96,4,78,{lean:.6,eng:7,line:3}),(s,d)=>heap(s,1360+d,300,220,50,4,50,{eng:6.5}),(s,d)=>heap(s,1720+d,258,420,150,5,96,{lean:.5,eng:7,line:3})]]}[n];
+const s=strip(W,S[0],S[1],S[3],S[2]);console.log(n,'ms',Math.round(performance.now()-t),s.c.width+'x'+s.c.height);
+await save(n+'.webp',s.c,'image/webp',.8);
+const v=canvas(s.c.width*1.5,s.c.height*2+10);v.fillStyle='#0b1638';v.fillRect(0,0,9e4,9e4);v.drawImage(s.c,0,0);v.drawImage(s.c,s.c.width,0);
+const w=s.c.width,h=s.c.height,im=s.g.getImageData(0,0,w,h),a=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,L=Math.max(0,1-Math.hypot(x/S[1]-1000,y/S[1]-150)/620),l=(a[i]*.3+a[i+1]*.59+a[i+2]*.11)/255,D=[22+225*l**2.6,20+170*l**2.7,42+90*l**2.6],m=Math.min(1,L*1.5);for(let j=0;j<3;j++)a[i+j]=D[j]*(1-m)+a[i+j]*m}s.g.putImageData(im,0,0);v.drawImage(s.c,0,h+10);v.drawImage(s.c,s.c.width,h+10);
+document.body.append(v.canvas);v.canvas.style.cssText='display:block;width:'+innerWidth+'px';window.done=true;
+</script>

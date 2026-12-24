@@ -1,0 +1,25 @@
+<body style="margin:0;background:#000"><script type="module">
+// Stained glass for the hall: a tall lancet window with tracery, and a narrow strip for the pillars. Saved as pictures Blender lights the room with
+import {canvas,save,rnd,rand,reseed,noise,fbm,lerp,clamp,smooth,rgb} from './paint.js';
+const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)),css=c=>`rgb(${c.map(v=>clamp(v,0,255)|0)})`;
+const DEEP=rgb('#0d4a35'),GREEN=rgb('#3f9a55'),LIME=rgb('#a9cf63'),PALE=rgb('#f2f0b4'),GOLD=rgb('#e8a33a'),TEAL=rgb('#1f8c86');
+function lancet(g,x,y,w,h){const t=w*1.05;g.beginPath();g.moveTo(x,y+h);g.lineTo(x,y+t);g.bezierCurveTo(x,y+t*.45,x+w*.32,y+t*.14,x+w/2,y);g.bezierCurveTo(x+w*.68,y+t*.14,x+w,y+t*.45,x+w,y+t);g.lineTo(x+w,y+h);g.closePath()}
+function windowPic(W,H,seed,sunY,sunX){reseed(seed);const c=canvas(W,H);c.fillStyle='#000';c.fillRect(0,0,W,H);
+ // panes: a jittered net, stretched upwards; each pane one piece of glass
+ const nx=7,ny=26,P=[];for(let j=-1;j<=ny+1;j++){P[j]=[];for(let i=-1;i<=nx+1;i++){const a=i/nx*W,b=j/ny*H;P[j][i]=[a+(rnd()-.5)*W/nx*.75+Math.sin(j*.55+seed)*W*.03,b+(rnd()-.5)*H/ny*.8+(i%2)*H/ny*.4]}}
+ c.save();lancet(c,W*.03,H*.008,W*.94,H*.985);c.clip();
+ const color=(x,y)=>{const d=Math.hypot((x/W-sunX)*.55,(y/H-sunY)*1.25),n=fbm(x*.012+seed*9,y*.006,4)*1.5-.35+rand(-.12,.12);let k=clamp(1.12-d*2.1+n*.45);let q=k>.62?mix(LIME,PALE,(k-.62)/.38):k>.3?mix(GREEN,LIME,(k-.3)/.32):mix(DEEP,GREEN,k/.3);if(rnd()<.10)q=mix(q,GOLD,.55);if(rnd()<.09)q=mix(q,TEAL,.7);const b=.16+1.0*Math.pow(k,1.35);return q.map(v=>v*b)};
+ for(let j=-1;j<=ny;j++)for(let i=-1;i<=nx;i++){const q=[P[j][i],P[j][i+1],P[j+1][i+1],P[j+1][i]],tri=rnd()<.45?[[q[0],q[1],q[2]],[q[0],q[2],q[3]]]:[q];for(const t of tri){const mx=t.reduce((s,p)=>s+p[0],0)/t.length,my=t.reduce((s,p)=>s+p[1],0)/t.length;c.beginPath();t.forEach((p,n)=>n?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=css(color(mx,my));c.fill();c.lineWidth=W*.013;c.strokeStyle='#020605';c.lineJoin='round';c.stroke()}}
+ // streaks in the glass
+ const im=c.getImageData(0,0,W,H),a=im.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,n=.72+.56*fbm(x*.05,y*.018,4);for(let k=0;k<3;k++)a[i+k]*=n}c.putImageData(im,0,0);
+ // stone: the frame, two mullions with small arches, a drop between them
+ c.restore();c.save();lancet(c,W*.03,H*.008,W*.94,H*.985);c.lineWidth=W*.055;c.strokeStyle='#000';c.stroke();c.clip();c.lineWidth=W*.036;
+ const top=H*.235;for(const x of [W/3,W*2/3]){c.beginPath();c.moveTo(x,H);c.lineTo(x,top);c.stroke()}
+ for(let i=0;i<3;i++){const x=W*i/3,w=W/3;c.beginPath();c.moveTo(x,top+w*.9);c.quadraticCurveTo(x+w*.06,top+w*.2,x+w/2,top-w*.25);c.quadraticCurveTo(x+w*.94,top+w*.2,x+w,top+w*.9);c.stroke()}
+ c.beginPath();c.moveTo(W/2,H*.045);c.bezierCurveTo(W*.78,H*.12,W*.72,H*.185,W/2,H*.205);c.bezierCurveTo(W*.28,H*.185,W*.22,H*.12,W/2,H*.045);c.stroke();
+ for(const y of [.47,.72]){c.beginPath();c.moveTo(0,H*y);c.lineTo(W,H*y);c.stroke()}c.restore();return c.canvas}
+function strip(W,H,seed){reseed(seed);const c=canvas(W,H);c.fillStyle='#000';c.fillRect(0,0,W,H);const n=30;for(let j=0;j<n;j++){const y=j*H/n,h=H/n,q=j%5;for(const s of [0,1]){for(let i=0;i<3;i++){const k=rnd(),b=rand(.35,1),col=q===2?mix(GOLD,PALE,k*.5):k<.55?mix(TEAL,DEEP,rnd()*.5):k<.8?mix(GREEN,LIME,rnd()):GOLD;const x0=s?W/2:W/2-W*.42,ww=W*.42;c.beginPath();const px=x0+(s?i:2-i)*ww/3;if(q===2){c.moveTo(W/2,y+h*.05);c.lineTo(s?W*.92:W*.08,y+h/2);c.lineTo(W/2,y+h*.95)}else{c.moveTo(px,y+(i*h*.16));c.lineTo(px+ww/3,y+(i*h*.16)+h*.12*(s?1:-1));c.lineTo(px+ww/3,y+h-(i*h*.05));c.lineTo(px,y+h-(i*h*.05))}c.closePath();c.fillStyle=css(col.map(v=>v*b));c.fill();c.lineWidth=W*.035;c.strokeStyle='#020403';c.stroke()}}}
+ c.lineWidth=W*.07;c.strokeStyle='#000';c.strokeRect(W*.05,0,W*.9,H);return c.canvas}
+const out=[['glassA.png',windowPic(420,1060,3,.52,.82)],['glassB.png',windowPic(420,1060,8,.52,.18)],['glassC.png',windowPic(420,1060,14,.62,.6)],['strip.png',strip(120,1200,5)]];
+for(const [n,c] of out){await save(n,c);c.style.cssText='height:760px;margin:6px;vertical-align:top';document.body.append(c)}window.done=true;
+</script>

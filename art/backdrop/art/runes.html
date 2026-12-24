@@ -1,0 +1,18 @@
+<body style="margin:0;background:#000"><script type="module">
+// The circle on the floor: rings, invented letters, a star, broken by time; bright sparks along it
+import {canvas,save,rnd,rand,reseed,noise,fbm,lerp,clamp,TAU} from './paint.js';
+reseed(77);const N=1500,c=canvas(N,N),m=N/2;c.fillStyle='#000';c.fillRect(0,0,N,N);c.translate(m,m);c.strokeStyle='#fff';c.lineCap='round';c.lineJoin='round';
+const ring=(r,w,a=1)=>{for(let i=0;i<360;i++){const t=i/360*TAU,q=noise(i*.09+r,4);if(q<.24)continue;c.globalAlpha=a*clamp((q-.2)*2.2);c.lineWidth=w*lerp(.6,1.3,noise(i*.3,r));c.beginPath();c.arc(0,0,r,t,t+TAU/360*1.05);c.stroke()}};
+ring(715,4.5);ring(692,1.8,.8);ring(560,3.2);ring(546,1.5,.7);ring(330,2.8,.9);ring(150,3.4,.9);ring(136,1.6,.7);
+const seg=(x0,y0,x1,y1,w,a=1)=>{const n=60;for(let i=0;i<n;i++){const q=noise(i*.17+x0,y0*.1);if(q<.26)continue;c.globalAlpha=a*clamp((q-.2)*2);c.lineWidth=w*lerp(.5,1.3,q);c.beginPath();c.moveTo(lerp(x0,x1,i/n),lerp(y0,y1,i/n));c.lineTo(lerp(x0,x1,(i+1)/n),lerp(y0,y1,(i+1)/n));c.stroke()}};
+for(let k=0;k<2;k++)for(let i=0;i<4;i++){const a=(i/4+k/8)*TAU,b=((i+1)/4+k/8)*TAU;seg(Math.cos(a)*545,Math.sin(a)*545,Math.cos(b)*545,Math.sin(b)*545,4,.85)}
+for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;seg(Math.cos(a)*150,Math.sin(a)*150,Math.cos(a)*330,Math.sin(a)*330,3,.7)}
+// letters: upright strokes with branches
+const glyph=(a,r,s)=>{c.save();c.rotate(a);c.translate(0,-r);c.globalAlpha=rand(.55,1);c.lineWidth=s*.085;c.beginPath();c.moveTo(0,-s*.55);c.lineTo(0,s*.55);for(let i=0,n=1+rnd()*3|0;i<n;i++){const y=rand(-.5,.35)*s,d=rnd()<.5?-1:1,k=rnd();c.moveTo(0,y);if(k<.45)c.lineTo(d*s*.36,y+s*rand(-.3,.3));else if(k<.75){c.lineTo(d*s*.3,y+s*.16);c.lineTo(0,y+s*.34)}else c.arc(d*s*.16,y,s*.16,d>0?Math.PI:0,d>0?Math.PI*3:TAU)}c.stroke();c.restore()};
+for(let i=0;i<44;i++)glyph(i/44*TAU,626,74);for(let i=0;i<22;i++)glyph(i/22*TAU+.1,240,50);
+// sparks
+for(let i=0;i<210;i++){const a=rnd()*TAU,r=[715,560,545,330,626][rnd()*5|0]+rand(-5,5),x=Math.cos(a)*r,y=Math.sin(a)*r,s=rand(5,20)*(rnd()<.2?1.8:1),g=c.createRadialGradient(x,y,0,x,y,s);g.addColorStop(0,'#fff');g.addColorStop(.25,'#ffffffaa');g.addColorStop(1,'#fff0');c.globalAlpha=1;c.fillStyle=g;c.fillRect(x-s,y-s,2*s,2*s)}
+// glow
+const d=canvas(N,N);d.filter='blur(20px)';d.globalAlpha=.6;d.drawImage(c.canvas,0,0);d.filter='none';d.globalAlpha=1;d.globalCompositeOperation='lighter';d.drawImage(c.canvas,0,0);
+await save('runes.png',d.canvas);d.canvas.style.width='760px';document.body.append(d.canvas);window.done=true;
+</script>

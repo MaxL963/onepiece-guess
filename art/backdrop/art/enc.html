@@ -1,0 +1,4 @@
+<script type="module">
+// ?l=name:quality[:scale],... : PNG to WebP
+const q=new URLSearchParams(location.search);for(const x of q.get('l').split(',')){const [n,k,z=1]=x.split(':'),i=new Image;await new Promise((r,e)=>{i.onload=r;i.onerror=e;i.src='out/'+n+'.png'});const c=document.createElement('canvas');c.width=Math.round(i.width*z);c.height=Math.round(i.height*z);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/webp',+k));await fetch('/save/'+n+'.webp',{method:'POST',body:b})}window.done=true;
+</script>

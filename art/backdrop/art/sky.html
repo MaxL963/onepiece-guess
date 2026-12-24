@@ -1,0 +1,13 @@
+<body style="margin:0;background:#000"><script type="module">
+// The night behind him, in brush strokes: navy, then teal and old gold round the light. World: x -120..1560, y -80..840
+import {canvas,save,rnd,rand,reseed,noise,fbm,lerp,clamp,smooth,ramp,TAU} from './paint.js';
+const t=performance.now(),k=.85,X0=-120,Y0=-80,W=1680,H=920,c=canvas(W*k,H*k);c.setTransform(k,0,0,k,-X0*k,-Y0*k);reseed(12);const SX=1060,SY=395;
+const far=ramp(['#050a22','#070e2c','#0b1a45','#10305f','#17496f']),glow=ramp(['#123a5c','#1d5a6a','#3f7a63','#94884a','#d9a648','#ffd987']);
+const col=(x,y,j)=>{const d=Math.hypot(x-SX,(y-SY)*1.08),n=fbm(x*.0065+3,y*.0065,4)*1.9-.9,q=fbm(x*.013+40,y*.013+9,3)*1.9-.9;let v=clamp(.95-d/640+n*.34+j*.10);const a=far[v*255|0],g=clamp(1.02-d/330+q*.34+j*.10);if(g<=.02)return a;const b=glow[clamp(g)*255|0],m=smooth(.02,.42,g);return a.map((u,i)=>lerp(u,b[i],m*.86))};
+c.fillStyle='#070d29';c.fillRect(X0,Y0,W,H);c.lineCap='round';
+for(let i=0,N=9000;i<N;i++){const f=i/N,x=rand(X0-20,X0+W+20),y=rand(Y0-20,Y0+H+20),d=Math.hypot(x-SX,y-SY),w=lerp(58,9,Math.pow(f,.55))*rand(.7,1.25)*(d<360?.72:1),L=w*rand(1.7,3.4),around=Math.atan2(y-SY,x-SX)+Math.PI/2,a0=lerp(around,Math.PI*(noise(x*.004,y*.004)-.5)*.9,smooth(260,620,d))+rand(-.3,.3),C=col(x,y,rand(-1,1)),hairs=Math.max(3,w/2.6|0),bend=rand(-.5,.5);
+ for(let h=0;h<hairs;h++){const o=(h/(hairs-1)-.5)*w,s=rand(-.07,.07);c.globalAlpha=rand(.18,.6);c.strokeStyle=`rgb(${C.map(v=>clamp(v*(1+s)+s*18,0,255)|0)})`;c.lineWidth=w/hairs*rand(.8,1.9);c.beginPath();const e=rand(-.12,.12)*L;for(let q=0;q<=4;q++){const u=q/4-.5,a=a0+bend*u,X=x+Math.cos(a0)*(u*L+e)-Math.sin(a)*o,Y=y+Math.sin(a0)*(u*L+e)+Math.cos(a)*o;q?c.lineTo(X,Y):c.moveTo(X,Y)}c.stroke()}}
+// dry flecks of paint
+for(let i=0;i<900;i++){const x=rand(X0,X0+W),y=rand(Y0,Y0+H),d=Math.hypot(x-SX,y-SY);if(rnd()>1.1-d/900)continue;c.globalAlpha=rand(.1,.45);c.fillStyle=rnd()<.5?'#d9b679':'#4c86a0';c.beginPath();c.arc(x,y,rand(.4,1.3),0,TAU);c.fill()}
+console.log('ms',Math.round(performance.now()-t),c.canvas.width+'x'+c.canvas.height);await save('sky.webp',c.canvas,'image/webp',.72);c.canvas.style.width='1400px';document.body.append(c.canvas);window.done=true;
+</script>

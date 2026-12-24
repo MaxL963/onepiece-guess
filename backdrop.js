@@ -1,153 +1,256 @@
-// The living backdrop. One Piece: a sea chart whose compass points at you, and the Going Merry, which follows you.
-// MCU: Doom's hall, whose windows light up as you come near, embers round his throne, and a sparking portal where you click.
-// Two canvases: #bg lies behind every page, #fx above the scenery of Home and Friends. The game works without this file.
+// The living backdrop. Two worlds, painted in layers: far layers shift a little with the pointer, near ones more, so the picture has depth.
+// One Piece: Sun God Nika runs through drifting clouds, which glow near him and near you. MCU: Doctor Doom on his throne; the windows light up as you come near.
+// Each world is a <canvas class="scene"> that app.js moves between the pages; its pictures arrive with the script named in data-art.
+// Until then, and where WebGL is missing, style.css shows a still picture. The game works without this file.
+const ART = {};
 (() => {
-  const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const [bg, fx] = ['bg', 'fx'].map(id => { const c = document.createElement('canvas'); c.id = id; c.setAttribute('aria-hidden', 'true'); document.body.prepend(c); return c.getContext('2d'); });
-  const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a);
-  let W, H, floor, phone, mcu = root.dataset.game === 'mcu' ? 1 : 0, last = 0, tide = 0, lit = .5, fxUsed = false;
-  const at = { x: 0, y: 0, tx: 0, ty: 0, seen: -1e9 }; // the pointer: tx, ty is where it is, x, y follows smoothly
-  const ship = { x: 0, dir: -1, y: 0 };
-  let bits = [], portals = [];
-  const gulls = Array.from({ length: 6 }, (_, i) => ({ u: i / 6 + rand(0, .1), v: rand(.08, .36), s: rand(.7, 1.2), dx: 0, dy: 0 }));
-  const still = () => calm.matches || root.classList.contains('still');
-  const merry = new Image(); // the same picture as the big ship on Home
-  merry.onload = () => wake();
-  merry.src = 'merry.webp';
+  const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), still = () => calm.matches || root.classList.contains('still');
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
+  const at = { x: innerWidth * .62, y: innerHeight * .45, seen: -1e9 }; // the pointer: tx, ty is where it is, x, y follows smoothly
+  at.tx = at.x; at.ty = at.y;
 
-  function size() {
-    const d = Math.min(devicePixelRatio || 1, 1.5), wide = W;
-    W = innerWidth; H = innerHeight; phone = W <= 760; floor = H - (phone ? 64 : 0); // phones have a menu at the bottom
-    for (const c of [bg, fx]) { c.canvas.width = W * d; c.canvas.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); }
-    if (!wide) { ship.x = W * .7; at.x = at.tx = W * .6; at.y = at.ty = H * .4; }
+  // ---------- drawing with WebGL ----------
+  const HEAD = `#version 300 es
+precision highp float;
+uniform vec2 M, at; uniform vec3 tap; uniform float t;
+float hash(vec2 v) { v = fract(v * vec2(.1031, .1137)); v += dot(v, v.yx + 33.33); return fract((v.x + v.y) * v.x); }
+float noise(vec2 v) { vec2 i = floor(v), f = fract(v); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
+float fbm(vec2 v) { return noise(v) * .52 + noise(v * 2.03 + 17.) * .27 + noise(v * 4.1 + 9.) * .14 + noise(v * 8.3 + 31.) * .07; }
+float ring(vec2 p) { float d = (length(p - tap.xy) - tap.z) / 46.; return tap.z < 0. ? 0. : exp(-d * d) * smoothstep(900., 150., tap.z); } // the wave a click sends out
+`;
+  // a rectangle R of the world, turned by T.z round T.xy, seen through the window V
+  const PLACE = `#version 300 es
+in vec2 q; uniform vec4 R, V; uniform vec3 T; out vec2 p, u;
+void main() { u = q; vec2 d = R.xy + q * R.zw - T.xy; float c = cos(T.z), s = sin(T.z); p = T.xy + vec2(d.x * c - d.y * s, d.x * s + d.y * c); gl_Position = vec4((p - V.xy) / V.zw * vec2(2, -2) + vec2(-1, 1), 0, 1); }`;
+  const SPOT = `#version 300 es
+in vec4 a; in vec4 b; uniform vec4 V; uniform float px; out vec4 c;
+void main() { c = b; gl_Position = vec4((a.xy - V.xy) / V.zw * vec2(2, -2) + vec2(-1, 1), 0, 1); gl_PointSize = abs(a.z) * px; if (a.z < 0.) c.a = -c.a; }`;
+  // points of light: a soft round one, or the painted star where the size is negative
+  const LIGHT = HEAD + `in vec4 c; uniform sampler2D A; out vec4 o;
+void main() { vec2 q = gl_PointCoord; float d = length(q - .5) * 2.; o = c.a < 0. ? texture(A, q) * vec4(c.rgb, 1) * -c.a : vec4(c.rgb * (exp(-d * d * 5.) + .8 * smoothstep(.22, .1, d)) * smoothstep(1., .6, d) * c.a, 0); }`;
+
+  function painter(canvas) {
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
+    if (!gl) return null;
+    const program = (vs, fs) => {
+      const p = gl.createProgram(), where = {};
+      for (const [type, text] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+      ['q', 'a', 'b'].forEach((n, i) => gl.bindAttribLocation(p, i, n));
+      gl.linkProgram(p);
+      const find = n => n in where ? where[n] : where[n] = gl.getUniformLocation(p, n);
+      return values => { gl.useProgram(p); for (const n in values) { const v = values[n], l = find(n); if (l) v.length ? gl[`uniform${v.length}fv`](l, v) : gl.uniform1f(l, v); } return find; };
+    };
+    const texture = (img, round) => {
+      const x = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, round ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return x;
+    };
+    const use = (unit, x) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); };
+    const corner = gl.createBuffer(), dots = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, corner); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    const quad = () => { gl.bindBuffer(gl.ARRAY_BUFFER, corner); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
+    const points = list => { // [x, y, size, 0, red, green, blue, strength]
+      if (!list.length) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list.flat()), gl.DYNAMIC_DRAW);
+      gl.disableVertexAttribArray(0); for (const i of [1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); }
+      gl.drawArrays(gl.POINTS, 0, list.length);
+    };
+    return { gl, program, texture, use, quad, points };
   }
 
   // ---------- One Piece ----------
-  const swell = (x, t, i) => { // height of wave i; it rises under the pointer
-    const near = Math.exp(-(((x - at.x) / 170) ** 2)) * 16 * clamp(at.y / H + .2);
-    return floor + (1 - tide) * 300 - (phone ? 44 : 78) + i * (phone ? 14 : 24) + Math.sin(x / (62 + i * 22) + t * (.9 + i * .25)) * (6 + i * 1.6) + Math.sin(x / 190 - t * .5 + i) * 6 - near;
-  };
-  function wave(c, t, i, fill, crest) {
-    c.beginPath(); c.moveTo(-5, H + 5);
-    for (let x = -5; x <= W + 10; x += 10) c.lineTo(x, swell(x, t, i));
-    c.strokeStyle = crest; c.lineWidth = 2.5; c.stroke();
-    c.lineTo(W + 10, H + 5); c.fillStyle = fill; c.fill();
+  const SUN = [1060, 395], FIGURE = [722, 116, .66]; // where Nika's own 1000 by 860 drawing lies in the 1440 by 760 world
+  const PARTS = { back: [346.4, 45.6, 624, 471.2], body: [232.8, 287.2, 616.8, 496], cloth: [360, 496.8, 572, 266.4], shield: [597.6, 331.2, 255.2, 240.8], sword: [55.2, 49.6, 264, 389.6], head: [340.8, 52, 376, 326.4] };
+  const STARS = [[596, 96, 74, .4], [812, 78, 52, .5], [1372, 116, 96, .7], [1206, 58, 44, .4], [690, 330, 58, .8], [1398, 470, 62, 1], [742, 566, 88, 1.3], [1310, 610, 54, 1.2], [470, 236, 46, .5], [262, 74, 60, .4], [94, 214, 40, .5], [388, 548, 50, 1]];
+  function nika(P, art) {
+    const { gl, program, texture, use, quad, points } = P, T = Object.fromEntries(Object.entries(art).map(([k, i]) => [k, texture(i, ['far', 'mid', 'near'].includes(k))]));
+    const sky = program(PLACE, HEAD + `in vec2 p, u; uniform sampler2D A; uniform float beat; out vec4 o; const vec2 S = vec2(${SUN.map(v => v + '.')});
+void main() {
+  vec3 c = texture(A, (p + M * vec2(5, 4) + vec2(120, 80)) / vec2(1680, 920)).rgb * 1.12;
+  for (int i = 0; i < 2; i++) { // small stars, two depths
+    float k = i == 0 ? 34. : 66.; vec2 q = (p + M * vec2(8, 6) * float(i + 1)) / k, n = floor(q) + float(i) * 91.; float r = hash(n);
+    if (r > .5) { float d = length(fract(q) - .5 - (vec2(hash(n + 3.1), hash(n + 7.7)) - .5) * .8) * k, s = mix(.7, 1.9, pow(hash(n + 9.), 4.)); c += vec3(1, .87, .64) * smoothstep(s, s * .3, d) * (.45 + .4 * sin(t * (.6 + 2. * r) + r * 80.)); }
   }
-  function compass(c, t) {
-    const r = Math.min(W * .42, H * .36), x = phone ? W * .72 : W * .8, y = H * .4;
-    c.save(); c.translate(x, y); c.strokeStyle = '#133d63'; c.lineWidth = 1.5;
-    for (const k of [1, .95, .6, 1.7, 2.5]) { c.beginPath(); c.arc(0, 0, r * k, 0, TAU); c.stroke(); }
-    c.beginPath();
-    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 2 ? 1 : 4; c.moveTo(Math.cos(a) * r * .6, Math.sin(a) * r * .6); c.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k); }
-    c.stroke();
-    c.rotate(Math.atan2(at.y - y, at.x - x) + Math.sin(t * 2.3) * .035); // a needle never quite rests
-    for (const [side, color] of [[1, '#4b4a37'], [-1, '#194666']]) { c.beginPath(); c.moveTo(r * .9 * side, 0); c.lineTo(0, r * .08); c.lineTo(0, -r * .08); c.fillStyle = color; c.fill(); }
-    c.beginPath(); c.arc(0, 0, r * .045, 0, TAU); c.fillStyle = '#0a2238'; c.fill();
-    c.restore();
-  }
-  function drawShip(c, t, dt) {
-    const k = phone ? .26 : .42, gap = at.x - ship.x;
-    if (Math.abs(gap) > 60) { ship.x += clamp(gap * .5, -90, 90) * dt; if (Math.abs(gap) > 90) ship.dir += (Math.sign(gap) - ship.dir) * Math.min(1, dt * 3); }
-    ship.y = swell(ship.x, t, 0) + 8;
-    c.save(); c.translate(ship.x, ship.y);
-    c.rotate(Math.atan2(swell(ship.x + 30, t, 0) - swell(ship.x - 30, t, 0), 60) * .7);
-    c.scale(-k * (Math.abs(ship.dir) < .12 ? .12 : ship.dir), k); // the drawing sails to the left
-    if (merry.naturalWidth) c.drawImage(merry, -200, -325, 400, 408);
-    c.restore();
-  }
-  function strawHat(c, t) {
-    const x = W * (phone ? .5 + .4 * Math.sin(t * .05) : .78 + .17 * Math.sin(t * .05)), y = swell(x, t, 1) - 3; // on wide screens clear of the footer's text
-    c.save(); c.translate(x, y); c.rotate(Math.sin(t * 1.3) * .14); if (phone) { c.scale(.75, .75); c.globalAlpha *= .55; }
-    c.fillStyle = '#b98a35'; c.beginPath(); c.ellipse(0, 0, 30, 7, 0, 0, TAU); c.fill();
-    c.fillStyle = '#cfa045'; c.beginPath(); c.ellipse(0, -2, 17, 18, 0, Math.PI, TAU); c.fill();
-    c.fillStyle = '#a83a2c'; c.fillRect(-17, -7, 34, 6);
-    c.restore();
-  }
-  function sea(c, t, dt, scenic) { // scenic: Home and Friends show the big ship already
-    if (!scenic) compass(c, t);
-    c.strokeStyle = '#2c6a94'; c.lineWidth = 2.5; c.lineCap = 'round';
-    for (const g of gulls) {
-      g.u = (g.u + dt * .012 * g.s) % 1.1;
-      const x = g.u * W - 40, y = g.v * H + Math.sin(t * .8 + g.v * 30) * 9, ax = x + g.dx - at.x, ay = y + g.dy - at.y, d = Math.hypot(ax, ay) || 1, shy = clamp(1 - d / 170) * 420;
-      g.dx += (ax / d * shy - g.dx * .9) * dt; g.dy += (ay / d * shy - g.dy * .9) * dt; // birds keep their distance
-      const f = Math.sin(t * (shy ? 15 : 7) + g.v * 40) * 6, w = 13 * g.s, X = x + g.dx, Y = y + g.dy;
-      c.beginPath(); c.moveTo(X - w, Y - f); c.quadraticCurveTo(X - w * .4, Y - 7, X, Y); c.quadraticCurveTo(X + w * .4, Y - 7, X + w, Y - f); c.stroke();
-    }
-    if (tide < .01) return;
-    wave(c, t, 0, '#0f3a5c', '#1d5880'); if (!scenic) drawShip(c, t, dt);
-    wave(c, t, 1, '#0d3252', '#1a4e74'); if (!scenic) strawHat(c, t);
-    wave(c, t, 2, '#0b2a46', '#164468');
+  vec2 d = p + M * vec2(16, 11) - S; float r = length(d), a = atan(d.y, d.x) / 6.283185 * 190. + 95., i = floor(a), x = (fract(a) - .5 - (hash(vec2(i, 1)) - .5) * .5) * r * 6.283185 / 190.; // strokes of light running outward
+  float l = mix(18., 62., hash(vec2(i, 2))), z = (r - t * mix(10., 26., hash(vec2(i, 3)))) / l + i, end = mix(360., 640., hash(vec2(i, 4)));
+  float dash = smoothstep(1.15, .35, abs(x + (noise(vec2(r * .12, i)) - .5) * 1.4)) * smoothstep(0., .12, fract(z)) * smoothstep(.72, .6, fract(z)) * step(.34, hash(vec2(i, floor(z)))) * smoothstep(150., 250., r) * smoothstep(end, end * .6, r);
+  c *= mix(.62, 1.08, exp(-r * r / 210000.));
+  c += vec3(.98, .74, .40) * dash * (.42 + .35 * beat + .5 * noise(p * .3)) + vec3(1, .70, .30) * exp(-r * r / 32000.) * (.10 + .16 * beat) + vec3(.9, .66, .36) * ring(p) * .22;
+  o = vec4(c, 1);
+}`);
+    const strip = program(PLACE, HEAD + `in vec2 p, u; uniform sampler2D A; uniform float run, beat, haze; out vec4 o;
+void main() {
+  vec4 k = texture(A, vec2((p.x - run) / 2048., u.y)); if (k.a < .01) discard;
+  vec3 b = k.rgb / k.a; float l = dot(b, vec3(.3, .59, .11));
+  float near = max(exp(-pow(length((p - vec2(${SUN.map(v => v + '.')})) * vec2(1, 1.15)) / (400. + 24. * beat), 4.)), .9 * exp(-pow(length(p - at) / 170., 2.))); near = clamp(near + ring(p), 0., 1.);
+  vec3 dusk = mix(vec3(.030, .040, .105), vec3(.20, .185, .27), l) + vec3(.80, .56, .30) * smoothstep(.60, .95, l) * .55, gold = b * vec3(1.10, 1.02, .90) + vec3(.10, .05, .0) * l;
+  o = vec4(mix(mix(dusk, gold, near), vec3(.050, .098, .20), haze * (1. - near * .8)), 1) * k.a;
+}`);
+    const sprite = program(PLACE, HEAD + `in vec2 p, u; uniform sampler2D A; uniform vec4 R, W; uniform vec2 box; out vec4 o; // W: where it is held (x, y), from how far it moves, how much
+void main() {
+  vec2 q = (u - .5) * R.zw / box + .5, d = u * R.zw - W.xy; float l = length(d), k = smoothstep(W.z, W.z + 300., l) * W.w; vec2 n = vec2(-d.y, d.x) / max(l, 1.);
+  q += (n * (sin(l * .026 - t * 3.3 + d.y * .012) + .4 * sin(l * .055 - t * 5.1 + d.x * .02)) + d / max(l, 1.) * .35 * sin(l * .03 - t * 2.4)) * k / box;
+  vec2 e = min(q, 1. - q) * box; o = texture(A, clamp(q, 0., 1.)) * smoothstep(0., 2.5, min(e.x, e.y));
+  o.rgb *= mix(vec3(.80, .78, .94), vec3(1.06, 1., .90), exp(-pow(length(p - vec2(${SUN.map(v => v + '.')})) / 290., 2.)));
+}`);
+    const light = program(SPOT, LIGHT), dust = Array.from({ length: 46 }, () => ({ x: rand(0, 1440), y: rand(60, 760), z: rand(.5, 2.2), v: rand(8, 34), s: rand(0, TAU) })), burst = [];
+    const [ox, oy, k] = FIGURE, held = { back: [430, 300, 60, 15], cloth: [520, 545, 50, 13], head: [440, 300, 95, 5] };
+    return {
+      tap(x, y) { for (let i = 0; i < 16; i++) { const a = rand(0, TAU), v = rand(40, 260); burst.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rand(14, 60), age: 0, life: rand(.5, 1.3) }); } },
+      draw(s) {
+        const { t, dt, V, M, px } = s, U = { V, M, at: s.at, tap: s.tap, t, T: [0, 0, 0] }, h = t % 2.7, beat = t ? Math.exp(-h * 5) + .7 * Math.exp(-((t + 2.36) % 2.7) * 5) : .3; // his heart: two beats, a rest
+        const layer = (name, x, y, tall, depth, speed, haze) => { use(0, T[name]); strip({ ...U, R: [V[0], y - M[1] * depth * .55, V[2], tall], run: (x + t * speed) % 2048 - M[0] * depth, beat, haze }); quad(); };
+        const shine = list => { use(0, T.star); light({ V, px }); gl.blendFunc(gl.ONE, gl.ONE); points(list); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); };
+        const star = far => STARS.flatMap(([x, y, r, z], i) => z < 1 === far ? [[x - M[0] * 22 * z, y - M[1] * 14 * z, -r * (.82 + .3 * Math.sin(t * (.7 + i % 4 * .3) + i * 2)), 0, 1, .92, .74, .62 + .38 * Math.sin(t * (1.1 + i % 3 * .4) + i)]] : []);
+        gl.disable(gl.BLEND); use(0, T.sky); sky({ ...U, R: V, beat }); quad();
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        layer('far', 90, 58, 250, 12, 5, .42); shine(star(true)); layer('mid', -260, 262, 331, 24, 12, .08);
+        const bob = Math.sin(t * 1.9) * 7, lean = Math.sin(t * 1.9 + .9) * .014;
+        for (const [name, r] of Object.entries(PARTS)) { // his parts lie at slightly different depths too
+          const z = { back: 33, body: 38, cloth: 40, shield: 47, sword: 45, head: 42 }[name], e = held[name] ? 16 : 0, dx = -M[0] * z, dy = -M[1] * z * .55 + bob, w = held[name] || [0, 0, 0, 0];
+          use(0, T[name]); sprite({ ...U, R: [ox + (r[0] - e) * k + dx, oy + (r[1] - e) * k + dy, (r[2] + 2 * e) * k, (r[3] + 2 * e) * k], box: [r[2] * k, r[3] * k], T: [ox + 505 * k + dx, oy + 560 * k + dy, lean], W: [(w[0] - r[0] + e) * k, (w[1] - r[1] + e) * k, w[2] * k, w[3] * k * (.75 + .25 * beat)] }); quad();
+        }
+        layer('near', 0, 520, 330, 74, 24, 0);
+        for (const d of dust) { d.x += d.v * d.z * dt; d.y -= d.v * .25 * dt; if (d.x > V[0] + V[2] + 40) { d.x = V[0] - 40; d.y = rand(80, 800); } if (d.y < -20) d.y = 780; }
+        for (const b of burst) { b.age += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 2 * dt; b.vy = b.vy * (1 - 2 * dt) - 14 * dt; }
+        while (burst.length && burst[0].age > 2) burst.shift();
+        shine([...star(false), ...dust.map(d => [d.x - M[0] * 34 * d.z, d.y - M[1] * 20 * d.z, 5 * d.z, 0, 1, .80, .45, (.35 + .3 * Math.sin(t * 1.6 + d.s)) * .8]), ...burst.filter(b => b.age < b.life).map(b => [b.x, b.y, -b.r * (1 - b.age / b.life), 0, 1, .9, .7, 1 - b.age / b.life])]);
+      },
+    };
   }
 
   // ---------- MCU ----------
-  const tell = (scene, name, v, scenic) => { // behind the game pages in bigger steps: every change redraws the whole hall
-    const n = scenic ? 500 : 40, s = String(Math.round(v * n) / n);
-    if (scene.style.getPropertyValue(name) !== s) scene.style.setProperty(name, s);
-  };
-  function hall(t, dt, scene, scenic) {
-    const b = scene.getBoundingClientRect(), k = Math.max(b.width / 1440, b.height / 760), X = x => b.right - (1440 - x) * k, Y = y => b.top + b.height / 2 + (y - 380) * k; // from the picture to the screen
-    const near = clamp(1.2 - Math.hypot(at.x - X(1080), at.y - Y(240)) / (620 * k)) * (.93 + .07 * Math.sin(t * 2.1) * Math.sin(t * 5.3)); // clouds pass outside
-    lit = dt ? lit + (near - lit) * Math.min(1, dt * 3.5) : .7;
-    tell(scene, '--lit', lit, scenic);
-    for (let n = dt * (scenic ? 55 : 22) + Math.random(); n > 1; n--) { // his aura: embers rise from the steps around him
-      const side = rand(-1, 1);
-      bits.push({ low: !scenic, x: X(1080 + side * 250), y: Math.min(Y(rand(560, 720)), b.bottom - 4), vx: -side * 16 + rand(-9, 9), vy: -rand(20, 80) * k, g: -26 * k, r: rand(.7, 2.3), life: rand(1.2, 3), age: 0, color: Math.random() < .7 ? '#5dff9b' : '#e2ff9a' });
-    }
+  // The hall and the throne are two pictures, each lit four ways (left window, right window, green circle, lamps), so light can change and the throne stands free of the wall.
+  const THRONE = 1060, FLOOR = (x, y) => [THRONE + x * 1810 / (12 + y), 345 + 1.2 * 1810 / (12 + y)]; // from the hall's floor, in metres, to the picture
+  function doom(P, art) {
+    const { gl, program, texture, use, quad, points } = P, T = Object.fromEntries(Object.entries(art).map(([k, i]) => [k, texture(i)]));
+    const MAPS = `uniform sampler2D L, R_, C, D, N, X, F; uniform vec2 lit; const vec2 W = vec2(1440, 760); const vec4 B = vec4(804, 4, 512, 480); // N: the throne's own sheet, which fills the box B
+float map(vec2 p, float n) { vec2 v = clamp(p / W, .002, .998); return textureLod(X, vec2(v.x, (v.y + n) / 3.), 0.).r; } // how near the hall is, his outline, his outline blurred
+float near(vec2 p) { return textureLod(N, (clamp((p - B.xy) / B.zw, .04, .96) + vec2(2, 1)) / vec2(3, 2), 0.).r; } // how near the throne is
+float cut(vec2 p, float blur) { vec2 v = (p - B.xy) / B.zw; return v == clamp(v, .01, .99) ? textureLod(N, (v + vec2(1, 1)) / vec2(3, 2), blur).r : 0.; }
+`;
+    // small and soft: light shafts, his aura, mist over the floor
+    const air = program(PLACE, HEAD + MAPS + `in vec2 p, u; out vec4 o;
+void main() {
+  vec2 sun = vec2(1060. - M.x * 230., 130. + M.y * 60.), v = p, w = (sun - p) * .82 / 30., s = vec2(0); float k = 1.; const vec3 Y = vec3(.3, .59, .11); v += w * hash(p + fract(t) * 61.);
+  for (int i = 0; i < 30; i++) { s += max(vec2(0), vec2(dot(textureLod(L, v / W, 3.).rgb, Y), dot(textureLod(R_, v / W, 3.).rgb, Y)) * lit - .32) * k * (1. - cut(v, 3.)); k *= .955; v += w; }
+  // his aura: smoke that climbs off him in tongues, thinner the higher it gets
+  float n = fbm(vec2(p.x * .011, p.y * .008 + t * .55)), n2 = fbm(vec2(p.x * .030 + n * 3., p.y * .0095 + t * 1.05)), a = 0.;
+  for (int i = 0; i < 10; i++) { float h = float(i) / 9.; a = max(a, map(p + vec2((n - .5) * 120. * h + sin(p.y * .02 + t * 1.7 + n * 4.) * 12. * h, h * 170.), 2.) * (1. - h * .85)); }
+  a = smoothstep(.10, .62, a * (.12 + 1.7 * n2 * n2 + .25 * n)) * smoothstep(640., 470., p.y);
+  float mist = smoothstep(500., 650., p.y + (n - .5) * 90.) * smoothstep(.34, .75, fbm(p * vec2(.0045, .013) + vec2(t * .035, -t * .02)));
+  o = vec4(s.x * .125, a, mist, s.y * .125);
+}`);
+    const hall = program(PLACE, HEAD + MAPS + `in vec2 p, u; uniform vec4 V; uniform float power, lamp, gaze; out vec4 o;
+vec3 open(sampler2D s, vec2 v, float soft, float most) { return pow(textureLod(s, v, soft).rgb, vec3(2.4)) * most; }
+float eye(vec2 e, float side) { vec2 d = p - e; d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .30) * .85 + exp(-abs(d.y) * 1.1 - abs(d.x) * .085) * .30 * gaze; }
+void main() {
+  vec2 go = M * vec2(58, 30), v = p, q = p; for (int i = 0; i < 5; i++) { v = p + go * (map(v, 0.) - .427); q = p + go * (near(q) - .427); } // he stays; what is behind and before him shifts
+  vec2 e = clamp(v / W, .002, .998), f = vec2((v.x - 1060.) / 1810., 1.) * 2172. / max(v.y - 345., 1.) - vec2(0, 7.95); // this point of the floor, from the middle of the circle
+  float turn = atan(f.y, f.x), wave = ring(p), chase = mix(1., .62 + .75 * pow(.5 + .5 * cos(turn - t * .7), 5.) + .55 * pow(.5 + .5 * cos(turn * 2. + t * .45), 9.), smoothstep(548., 562., v.y));
+  float grain = length(dFdx(p)), far = log2(grain * 1.333) - .2, close = log2(grain * 1.75) - .2; // how many points of each picture fall on one point of the screen
+  vec3 c = open(L, e, far, 4.) * lit.x + open(R_, e, far, 4.) * lit.y + open(C, e, far, 2.) * power * (chase + wave * 3.) + open(D, e, far, 2.) * lamp;
+  c += vec3(.010, .016, .013) * smoothstep(0., 500., p.y) * (1. - map(v, 0.)); // the far end is never quite black
+  vec2 s = (q - B.xy) / B.zw, k = 1. / vec2(3, 2); vec4 a = texture(F, (p - V.xy) / V.zw * vec2(1, -1) + vec2(0, 1)); float him = map(q, 1.);
+  if (s == clamp(s, .004, .996)) c = c * (1. - textureLod(N, (s + vec2(1, 1)) * k, close).r) + open(N, s * k, close, 3.) * lit.x + open(N, (s + vec2(1, 0)) * k, close, 3.) * lit.y + open(N, (s + vec2(2, 0)) * k, close, 2.) * power * (1. + wave * 2.) + open(N, (s + vec2(0, 1)) * k, close, 3.) * lamp;
+  c = mix(c, c * vec3(.16, .55, .26), a.g * .75 * (1. - him)) + vec3(.05, .95, .28) * a.g * (.12 + .40 * power) * mix(1., .10, him); // smoke dims what is behind it, and glows
+  c += (vec3(.72, 1, .50) * a.r * a.r + vec3(1, .82, .42) * a.a * a.a) * .80 * (.7 + .3 * him) + vec3(.05, .42, .20) * a.b * (.03 + .06 * power) + vec3(.05, .7, .25) * wave * .10;
+  c += vec3(.36, 1, .50) * (eye(vec2(1054.6, 265.8), 1.) + eye(vec2(1065.4, 265.8), -1.)) * (.42 + .75 * gaze);
+  c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (hash(p * 3.7 + fract(t) * 91.) - .5) / 96., 1);
+}`);
+    const light = program(SPOT, LIGHT), small = gl.createTexture(), frame = gl.createFramebuffer(); let w0 = 0, h0 = 0, left = .6, right = .6, gaze = .4;
+    const motes = Array.from({ length: 70 }, () => ({ age: 9, life: 0 })), glow = Array.from({ length: 34 }, (_, i) => ({ a: rand(0, TAU), r: [2.05, 1.86, 1.28, .82][i % 4], s: rand(0, TAU), v: rand(.7, 1.9) }));
+    return {
+      tap() { motes.forEach(m => { m.rush = 1; }); },
+      draw(s) {
+        const { t, dt, V, M, px, w, h } = s, near = (x, y, r) => Math.exp(-(((s.at[0] - x) ** 2 + (s.at[1] - y) ** 2) / r ** 2)), follow = (a, b, k) => dt ? a + (b - a) * Math.min(1, dt * k) : b;
+        const cloud = .92 + .08 * Math.sin(t * .9) * Math.sin(t * .37 + 1), wave = s.tap[2] >= 0 ? Math.exp(-s.tap[2] / 420) : 0;
+        left = follow(left, .42 + 1.05 * near(880, 200, 330), 3); right = follow(right, .42 + 1.05 * near(1240, 200, 330), 3); gaze = follow(gaze, .35 + .65 * near(1060, 285, 190), 3);
+        const breath = .5 + .5 * Math.sin(t * 1.15), power = .62 + .42 * breath * breath + wave * .8, U = { V, M, at: s.at, tap: s.tap, t, T: [0, 0, 0], R: V, lit: [left * cloud, right * cloud] };
+        const sw = Math.max(160, w >> 2), sh = Math.max(90, h >> 2), maps = f => ['L', 'R_', 'C', 'D', 'N', 'X', 'F'].forEach((n, i) => gl.uniform1i(f(n), i));
+        [T.left, T.right, T.rune, T.lamp, T.him, T.aux].forEach((x, i) => use(i, x)); gl.disable(gl.BLEND);
+        use(6, small); if (sw !== w0 || sh !== h0) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w0 = sw, h0 = sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); }
+        use(6, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small, 0); gl.viewport(0, 0, sw, sh); maps(air(U)); quad();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); use(6, small); maps(hall({ ...U, power, lamp: 2.2 * (1 + .05 * Math.sin(t * 7.3) + .05 * Math.sin(t * 11.9 + 2)), gaze: gaze * (.9 + .1 * Math.sin(t * 3)) })); quad();
+        // what he gathers: sparks leave the circle, rise, and drift to him
+        const list = motes.flatMap(m => {
+          m.age += dt * (m.rush ? 1.7 : 1);
+          if (m.age > m.life) { const a = rand(0, TAU), r = rand(.9, 2.2); [m.x, m.y] = FLOOR(Math.cos(a) * r, Math.min(-1.75, -4.05 + Math.sin(a) * r)); m.x0 = m.x; m.y0 = m.y; m.age = dt ? 0 : rand(0, 4); m.life = rand(3.2, 7); m.s = rand(0, TAU); m.r = rand(4, 11); m.rush = 0; }
+          const u = m.age / m.life, e = u * u * (3 - 2 * u), sway = Math.sin(m.s + t * 1.3) * 26 * (1 - u), x = m.x0 + (THRONE + Math.sin(m.s) * 46 - m.x0) * e * .92 + sway, y = m.y0 + (352 + Math.cos(m.s * 3) * 70 - m.y0) * (u * .35 + e * .65);
+          return [[x - M[0] * 14 * (1 - u), y - M[1] * 8 * (1 - u), m.r * (1.15 - u * .5), 0, .30, 1, .45, Math.sin(Math.PI * Math.min(1, u * 1.02)) * (.55 + .45 * Math.sin(t * 5 + m.s * 7)) * .9]];
+        });
+        for (const g of glow) { const [x, y] = FLOOR(Math.cos(g.a + t * .02) * g.r, -4.05 + Math.sin(g.a + t * .02) * g.r), k = Math.max(0, Math.sin(t * g.v + g.s)) ** 10, z = 1 / (12 - 4.05 + Math.sin(g.a) * g.r), d = (z - 1 / 30) / .1229 - .427; if (k > .02 || !dt) list.push([x - M[0] * 58 * d, y - M[1] * 30 * d, 26 + 20 * k, 0, .25, 1, .42, dt ? k * .8 : .3]); } // and the circle itself glints
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); light({ V, px }); points(list);
+      },
+    };
   }
-  function portal(c, p, dt) {
-    const u = p.age / p.life, r = 62 * (phone ? .8 : 1) * (u < .3 ? 1 - (1 - u / .3) ** 3 : u > .75 ? 1 - ((u - .75) / .25) ** 2 : 1);
-    if (r < 2) return;
-    const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-    g.addColorStop(0, '#f3b27acc'); g.addColorStop(.55, '#6b2b52cc'); g.addColorStop(1, '#17122be6');
-    c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.fill();
-    for (let i = 0; i < 3; i++) { const a = p.age * 9 + i * 2.1; c.beginPath(); c.arc(p.x, p.y, r + rand(-2, 2), a, a + 1.7); c.lineWidth = rand(1.5, 4); c.strokeStyle = i ? '#ff9a3c' : '#ffe0a0'; c.stroke(); }
-    for (let i = 0; i < dt * 260; i++) { const a = rand(0, TAU), v = rand(90, 240); bits.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, vx: -Math.sin(a) * v + Math.cos(a) * 40, vy: Math.cos(a) * v + Math.sin(a) * 40, g: 260, r: rand(.8, 2.2), life: rand(.25, .7), age: 0, color: Math.random() < .6 ? '#ff9a3c' : '#ffd27a' }); }
+
+  // ---------- which part of the 1440 by 760 world a canvas shows ----------
+  function look(w, h, op) {
+    const a = w / h; let vh = Math.min(760, (op ? 1440 : 1412) / a);
+    if (w < 760 && a > 1) vh = op ? 640 : 540; // phones: come closer
+    if (op && a > 2.7) vh *= Math.min(1.36, a / 2.7); // a low banner: step back, so that he still fits
+    const vw = vh * a, menu = Math.max(0, w / 2 - 660) + 520, mid = w < 760 ? .5 : Math.min(.8, (menu + w) / 2 / w), x = 1060 - vw * mid, y = (op ? 400 : 385) - vh * .5; // he stands in the middle of what the menu leaves free
+    return op ? [x, y, vw, vh] : [clamp(x, 14, 1426 - vw), clamp(y, 6, 754 - vh), vw, vh];
   }
 
   // ---------- each frame ----------
-  function specks(c, low, dt) {
-    for (const b of bits) if (!!b.low === low) {
-      b.age += dt; b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt;
-      c.globalAlpha = clamp(1 - b.age / b.life); c.fillStyle = b.color; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill();
-    }
-    c.globalAlpha = 1;
+  let tapped = null, going = 0, last = 0, quality = 1, slow = 0, odd = false;
+  const worlds = [...document.querySelectorAll('canvas.scene')].map(canvas => ({ canvas, op: canvas.dataset.game === 'op' }));
+  async function load(s) { // the pictures, once this world is first seen
+    s.state = 'loading';
+    try {
+      if (navigator.connection?.saveData) throw Error('this device saves data');
+      if (!(s.P = painter(s.canvas))) throw Error('no WebGL 2 here');
+      const name = s.canvas.dataset.game;
+      if (!ART[name]) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: s.canvas.dataset.art, onload: ok, onerror: () => no(Error('no pictures')) })));
+      s.art = Object.fromEntries(await Promise.all(Object.entries(ART[name]).map(async ([k, src]) => { const i = new Image(); i.src = src; await i.decode(); return [k, i]; })));
+      build(s);
+    } catch (e) { s.state = 'off'; console.warn('The still picture stays:', e.message); }
+  }
+  function build(s) {
+    s.world = (s.op ? nika : doom)(s.P, s.art); s.state = 'on'; wake();
   }
   function draw(now) {
-    const t = now / 1000, dt = still() ? 0 : Math.min(.05, (now - last) / 1000); last = now;
-    if (now - at.seen > 5000) { at.tx = W * (.5 + .38 * Math.sin(t * .23)); at.ty = H * (.42 + .22 * Math.sin(t * .37)); } // nobody there: wander
-    at.x += (at.tx - at.x) * Math.min(1, dt * 6); at.y += (at.ty - at.y) * Math.min(1, dt * 6);
-    const left = root.scrollHeight - innerHeight - scrollY, high = clamp((40 - left) / 30); // the sea rises only at the very end of a page
-    tide = dt ? tide + (high - tide) * Math.min(1, dt * 5) : high;
-    const goal = root.dataset.game === 'mcu' ? 1 : 0;
-    mcu = dt ? clamp(mcu + Math.sign(goal - mcu) * dt / 1.4, Math.min(mcu, goal), Math.max(mcu, goal)) : goal;
-    const scene = document.querySelector(`.scene[data-game=${goal ? 'mcu' : 'op'}]`), scenic = !!scene?.closest('.hero');
-    bg.clearRect(0, 0, W, H);
-    if (mcu < 1) { bg.globalAlpha = 1 - mcu; sea(bg, t, dt, scenic); }
-    bg.globalAlpha = 1;
-    if (scene && goal) hall(t, dt, scene, scenic);
-    if (scene && dt && (scenic || goal)) { tell(scene, '--mx', at.x / W * 2 - 1, scenic); tell(scene, '--my', at.y / H * 2 - 1, scenic); }
-    if (fxUsed) fx.clearRect(0, 0, W, H);
-    specks(bg, true, dt);
-    for (const p of portals) { p.age += dt; portal(fx, p, dt); }
-    specks(fx, false, dt);
-    fxUsed = portals.length || bits.length;
-    portals = portals.filter(p => p.age < p.life); bits = bits.filter(b => b.age < b.life).slice(-500);
+    const dt = still() ? 0 : Math.min(.05, (now - last) / 1000), t = still() ? 0 : now / 1000 % 3600; last = now; odd = !odd;
+    if (now - at.seen > 6000) { at.tx = innerWidth * (.5 + .34 * Math.sin(now / 5200)); at.ty = innerHeight * (.42 + .2 * Math.sin(now / 3700)); } // nobody there: look around
+    if (dt) { at.x += (at.tx - at.x) * Math.min(1, dt * 4.5); at.y += (at.ty - at.y) * Math.min(1, dt * 4.5); if (tapped) { tapped.r += dt * 620; if (tapped.r > 1000) tapped = null; } }
+    for (const s of worlds) {
+      const c = s.canvas, cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch || c.classList.contains('off')) continue;
+      const V = look(cw, ch, s.op);
+      if (!s.state) load(s);
+      if (s.state !== 'on') { const p = s.op ? [50, 20, 1440] : [14, 8.8, 1412], k = cw / V[2]; c.style.background = `${(p[0] - V[0]) * k}px ${(p[1] - V[1]) * k}px / ${p[2] * k}px auto no-repeat ${getComputedStyle(c).backgroundImage} var(--navy)`; continue; } // the still picture shows the same part, so nothing jumps
+      if (s.P.gl.isContextLost()) continue;
+      const dim = c.parentElement.id === 'back'; if (dim && odd && dt) continue; // behind the game: half as often, half as fine
+      const d = Math.min((devicePixelRatio || 1), 1.5, Math.sqrt(2.3e6 / (cw * ch))) * quality * (dim ? .6 : 1), w = Math.round(cw * d), h = Math.round(ch * d), b = c.getBoundingClientRect(), into = (x, y) => [V[0] + (x - b.left) / b.width * V[2], V[1] + (y - b.top) / b.height * V[3]];
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      s.P.gl.viewport(0, 0, w, h);
+      s.world.draw({ t, dt: dim ? dt * 2 : dt, w, h, V, px: w / V[2], M: dt ? [clamp(at.x / innerWidth * 2 - 1, -1), clamp(at.y / innerHeight * 2 - 1, -1)] : [0, 0], at: dt ? into(at.x, at.y) : [1060, 220], tap: tapped && dt ? [...into(tapped.x, tapped.y), tapped.r] : [0, 0, -1] });
+    }
   }
-  let going = 0;
-  const loop = now => { if (now - last > 11 || still()) draw(now); going = still() ? 0 : requestAnimationFrame(loop); };
+  function loop(now) {
+    if (now - last > 34 && now - last < 1000) slow++; else slow = Math.max(0, slow - .5); // too much for this device: draw it coarser
+    if (slow > 45 && quality > .5) { quality *= .8; slow = 0; }
+    if (now - last > 11 || still()) draw(now);
+    going = still() || !worlds.some(s => s.state !== 'off' && s.canvas.clientWidth) ? 0 : requestAnimationFrame(loop);
+  }
   const wake = () => { if (!going) { last = performance.now(); going = requestAnimationFrame(loop); } }; // with animations off this draws one picture
 
   addEventListener('pointermove', e => { at.tx = e.clientX; at.ty = e.clientY; at.seen = performance.now(); }, { passive: true });
-  addEventListener('click', e => { // a portal, only on empty scenery, never on something with a job of its own
-    if (still() || root.dataset.game !== 'mcu' || !e.isTrusted && !e.detail || e.target.closest('a, button, input, label, select, form, dialog, nav, footer, blockquote, table, .poster, .room, .result, .tile, .hints, #board, #list')) return;
-    if (getSelection()?.toString() || portals.length > 5) return;
-    portals.push({ x: e.clientX, y: e.clientY, age: 0, life: 1.6 });
+  addEventListener('click', e => { // a wave of light, only on empty scenery, never on something with a job of its own
+    if (still() || !e.isTrusted && !e.detail || e.target.closest('a, button, input, label, select, form, dialog, nav, footer, blockquote, table, .poster, .room, .result, .tile, .hints, #board, #list') || getSelection()?.toString()) return;
+    tapped = { x: e.clientX, y: e.clientY, r: 0 };
+    for (const s of worlds) if (s.state === 'on' && s.canvas.clientWidth) { const b = s.canvas.getBoundingClientRect(), V = look(b.width, b.height, s.op); s.world.tap(V[0] + (e.clientX - b.left) / b.width * V[2], V[1] + (e.clientY - b.top) / b.height * V[3]); }
   });
-  addEventListener('resize', () => { size(); wake(); });
-  addEventListener('scroll', wake, { passive: true });
+  for (const s of worlds) {
+    s.canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+    s.canvas.addEventListener('webglcontextrestored', () => { if (s.art) { s.P = painter(s.canvas); build(s); } });
+    new ResizeObserver(wake).observe(s.canvas); // also when it moves to another page or comes into view
+  }
+  new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['class', 'data-game'] });
   calm.addEventListener('change', wake);
-  const watch = new MutationObserver(wake), back = document.getElementById('back');
-  watch.observe(root, { attributes: true, attributeFilter: ['class', 'data-game'] });
-  if (back) watch.observe(back, { childList: true }); // the scenes move in and out as pages change
-  size(); wake();
+  wake();
 })();
