@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaxDle</title>
-<meta name="description" content="Name the mystery One Piece character. Each guess gives you eight clues.">
+<meta name="description" content="Name the mystery character from One Piece or the MCU. Each guess gives you eight clues.">
 <meta name="theme-color" content="#0a2238">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=d9bb29d6">
+<link rel="stylesheet" href="style.css?v=5fe52691">
 </head>
 <body>
 <svg hidden>
@@ -22,16 +22,16 @@
 <a class="skip" href="#main" id="skip">Skip to content</a>
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#home" aria-label="MaxDle home">
+    <a class="brand" href="#home" data-page="home" aria-label="MaxDle home">
       <svg viewBox="0 0 50 50" aria-hidden="true"><path d="M0 0h9v9H0zM41 0h9v9h-9zM0 10.250h9v9H0zM10.250 10.250h9v9h-9zM30.750 10.250h9v9h-9zM41 10.250h9v9h-9zM0 20.500h9v9H0zM41 20.500h9v9h-9zM0 30.750h9v9H0zM41 30.750h9v9h-9zM0 41h9v9H0zM41 41h9v9h-9z"/><path class="hot" d="M20.500 20.500h9v9h-9z"/></svg>
       MaxDle
     </a>
     <nav aria-label="Main">
-      <a href="#home"><svg><use href="#i-home"/></svg>Home</a>
-      <a href="#daily"><svg><use href="#i-daily"/></svg>Daily</a>
-      <a href="#practice"><svg><use href="#i-practice"/></svg>Practice</a>
-      <a href="#logbook"><svg><use href="#i-logbook"/></svg>Logbook</a>
-      <a href="#settings"><svg><use href="#i-settings"/></svg>Settings</a>
+      <a href="#home" data-page="home"><svg><use href="#i-home"/></svg>Home</a>
+      <a href="#daily" data-page="daily"><svg><use href="#i-daily"/></svg>Daily</a>
+      <a href="#practice" data-page="practice"><svg><use href="#i-practice"/></svg>Practice</a>
+      <a href="#logbook" data-page="logbook"><svg><use href="#i-logbook"/></svg>Logbook</a>
+      <a href="#settings" data-page="settings"><svg><use href="#i-settings"/></svg>Settings</a>
     </nav>
   </div>
 </header>
@@ -43,7 +43,7 @@
   <!-- Home: the main menu -->
   <section data-view="home" hidden>
     <div class="hero">
-      <svg class="scene" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <svg class="scene" data-game="op" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
         <defs>
           <pattern id="w1" width="96" height="260" patternUnits="userSpaceOnUse" y="500"><path fill="#145078" d="M0 18q24-34 48 0t48 0v242H0z"/><path fill="none" stroke="#2f7ba6" stroke-width="3" d="M-48 18q24 34 48 0t48 0t48 0t48 0"/></pattern>
           <pattern id="w2" width="132" height="260" patternUnits="userSpaceOnUse" y="566"><path fill="#0f3d61" d="M0 24q33-46 66 0t66 0v236H0z"/><path fill="none" stroke="#2a6a94" stroke-width="3.500" d="M-66 24q33 46 66 0t66 0t66 0t66 0"/></pattern>
@@ -76,10 +76,31 @@
         <path class="trail" fill="none" stroke="#f0b93a" stroke-width="4" stroke-dasharray="14 12" d="M600 690q110-90 230-62t170-24"/>
         <g class="swell s3"><path class="wave w3" fill="url(#w3)" d="M-180 640h1800v260H-180z"/></g>
       </svg>
+      <svg class="scene" data-game="mcu" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <path fill="#231b45" d="M0 0h1440v760H0z"/>
+        <g class="blink" fill="#f4f1e8"><path d="M1284 313h3v3h-3zM1217 192h3v3h-3zM1122 41h3v3h-3zM910 167h3v3h-3zM1046 179h3v3h-3zM1101 219h3v3h-3zM1028 245h3v3h-3zM896 285h3v3h-3zM632 33h3v3h-3zM1161 324h3v3h-3zM784 23h3v3h-3zM795 32h3v3h-3z"/><path d="M981 229h3v3h-3zM1119 147h3v3h-3zM1308 31h3v3h-3zM1297 290h3v3h-3zM978 126h3v3h-3zM787 218h3v3h-3zM694 110h3v3h-3zM1156 45h3v3h-3zM1077 307h3v3h-3zM637 302h3v3h-3zM818 207h3v3h-3z"/><path d="M648 297h3v3h-3zM1125 99h3v3h-3zM1117 129h3v3h-3zM1039 149h3v3h-3zM1400 274h3v3h-3zM1396 292h3v3h-3zM662 103h3v3h-3zM1027 187h3v3h-3zM722 201h3v3h-3zM816 142h3v3h-3zM1115 281h3v3h-3z"/></g>
+        <g class="comet"><path fill="#ffb59c" d="M0 0l-150-5v3z"/><circle r="4" fill="#fff4ea"/></g>
+        <circle cx="1080" cy="380" r="196" fill="#f6cdb8"/>
+        <path fill="#e8b39c" d="M1000 262a34 34 0 100 68 34 34 0 000-68zM1168 430a48 48 0 100 96 48 48 0 000-96zM1176 268a18 18 0 100 36 18 18 0 000-36z"/>
+        <g class="dial" fill="none" stroke="#ff7d5c"><circle cx="1080" cy="380" r="222" stroke-width="16" stroke-dasharray="132 23 40 37.500"/><path stroke-width="6" d="M1080 122v26M1080 612v26M822 380h26M1312 380h26"/></g>
+        <g class="dial back" fill="none" stroke="#6a57ad"><circle cx="1080" cy="380" r="262" stroke-width="5" stroke-dasharray="6 14.577"/><circle cx="1080" cy="380" r="292" stroke-width="3" stroke-dasharray="230 75.780"/></g>
+        <g class="cloud slow" fill="#3a2d68"><path d="M660 170h210a18 18 0 00-6-35 40 40 0 00-72-20 30 30 0 00-54 14 24 24 0 00-78 41z"/><path d="M1290 130h120a14 14 0 00-4-27 30 30 0 00-56-10 20 20 0 00-60 37z"/></g>
+        <path fill="#3a2d68" d="M-10 600V361l22-22L34 361V388H88V385H148V394H218V456l42-22L301 456V392h23v-16h31v16H379V424H456V473H539V394H627V362H699V443H761V469l30-22L821 469V449H886V388H957V530H1004V522h20v-16h27v16H1072V542l44-22L1160 542V508H1221V467H1290V439H1348V416H1408V363H1463V720H-10z"/>
+        <g fill="#fff4ea" opacity=".2"><path class="beam" d="M880 600L770-40h150z"/><path class="beam late" d="M1290 600L1230-40h150z"/></g>
+        <g fill="#17122b"><path d="M1032 700V404h14v-46h12v-40h12V204h6v-52h4v52h6v114h12v40h12v46h14v296z"/></g>
+        <circle class="beacon" cx="1078" cy="150" r="7" fill="#ff7d5c"/>
+        <path fill="#ffd9a0" d="M1044 424h6v12h-6zM1058 424h6v12h-6zM1072 424h6v12h-6zM1086 424h6v12h-6zM1100 424h6v12h-6zM1058 376h6v12h-6zM1072 376h6v12h-6zM1086 376h6v12h-6zM1044 460h6v12h-6zM1072 460h6v12h-6zM1100 460h6v12h-6zM1058 496h6v12h-6zM1086 496h6v12h-6z"/>
+        <path fill="#2a2150" d="M-10 690V497H95V513h29v-16h39v16H192V494H263V515H351V465H415V484h27v-16h36v16H505V506h25v-16h33v16H588V521h28v-16h37v16H681V476h32v-16h42v16H786V542H874V565H955V617l47-22L1049 617V629h30v-16h40v16H1150V609H1217V568H1302V471h29v-16h38v16H1397V537H1493V770H-10z"/>
+        <g class="blink" fill="#ffd9a0"><path d="M44 553h6v9h-6zM59 593h6v9h-6zM74 593h6v9h-6zM231 550h6v9h-6zM246 550h6v9h-6zM201 570h6v9h-6zM246 570h6v9h-6zM231 630h6v9h-6zM246 650h6v9h-6zM216 670h6v9h-6zM302 531h6v9h-6zM332 531h6v9h-6zM390 601h6v9h-6zM360 641h6v9h-6zM360 661h6v9h-6zM484 520h6v9h-6zM424 640h6v9h-6zM469 640h6v9h-6zM484 660h6v9h-6zM559 522h6v9h-6zM559 582h6v9h-6zM514 622h6v9h-6zM514 642h6v9h-6zM657 637h6v9h-6zM597 657h6v9h-6zM750 552h6v9h-6zM690 592h6v9h-6zM735 612h6v9h-6zM705 672h6v9h-6zM840 658h6v9h-6zM943 661h6v9h-6zM1009 653h6v9h-6zM1189 645h6v9h-6zM1226 644h6v9h-6zM1241 644h6v9h-6zM1271 644h6v9h-6zM1371 647h6v9h-6zM1436 553h6v9h-6zM1421 573h6v9h-6zM1421 593h6v9h-6zM1481 593h6v9h-6z"/><path d="M29 553h6v9h-6zM14 573h6v9h-6zM59 633h6v9h-6zM119 529h6v9h-6zM179 589h6v9h-6zM179 609h6v9h-6zM104 629h6v9h-6zM179 629h6v9h-6zM104 649h6v9h-6zM119 669h6v9h-6zM272 531h6v9h-6zM287 651h6v9h-6zM390 541h6v9h-6zM360 601h6v9h-6zM375 621h6v9h-6zM424 580h6v9h-6zM484 620h6v9h-6zM574 522h6v9h-6zM529 622h6v9h-6zM765 552h6v9h-6zM705 592h6v9h-6zM735 592h6v9h-6zM765 612h6v9h-6zM690 652h6v9h-6zM810 578h6v9h-6zM810 598h6v9h-6zM913 581h6v9h-6zM913 601h6v9h-6zM913 661h6v9h-6zM1088 645h6v9h-6zM1204 665h6v9h-6zM1271 584h6v9h-6zM1341 547h6v9h-6zM1341 567h6v9h-6zM1386 567h6v9h-6zM1371 607h6v9h-6zM1386 607h6v9h-6zM1356 627h6v9h-6zM1326 647h6v9h-6zM1311 667h6v9h-6zM1386 667h6v9h-6zM1436 593h6v9h-6zM1436 613h6v9h-6zM1451 633h6v9h-6zM1406 653h6v9h-6zM1421 673h6v9h-6z"/><path d="M14 553h6v9h-6zM44 573h6v9h-6zM74 633h6v9h-6zM29 653h6v9h-6zM44 653h6v9h-6zM59 673h6v9h-6zM104 529h6v9h-6zM149 529h6v9h-6zM201 510h6v9h-6zM231 530h6v9h-6zM216 650h6v9h-6zM390 661h6v9h-6zM424 600h6v9h-6zM529 642h6v9h-6zM559 642h6v9h-6zM559 662h6v9h-6zM597 537h6v9h-6zM642 617h6v9h-6zM690 612h6v9h-6zM810 558h6v9h-6zM795 638h6v9h-6zM928 661h6v9h-6zM964 633h6v9h-6zM1024 633h6v9h-6zM1024 653h6v9h-6zM1073 665h6v9h-6zM1133 665h6v9h-6zM1204 645h6v9h-6zM1226 604h6v9h-6zM1241 604h6v9h-6zM1326 587h6v9h-6zM1326 607h6v9h-6zM1341 667h6v9h-6zM1406 573h6v9h-6zM1466 613h6v9h-6z"/></g>
+        <g class="heli"><g class="hover" fill="#17122b"><path d="M0 0q4-16 26-16h14q10 0 12 8l46-3 8-14h6l-2 24-58 9q-6 12-20 12H22Q-2 20 0 0zM24-24h4v8h-4zM8 26h40v3H8z"/><path class="rotor" d="M-24-27H76v3H-24z"/><circle class="beacon" cx="4" cy="4" r="3" fill="#ff7d5c"/></g></g>
+        <path fill="#17122b" d="M-10 800V666l61-22L112 666V719H245V684H335V709H456V683h32v-16h42v16H561V666H653V660H808V662l75-22L957 662V745l82-22L1120 745V757h28v-16h37v16H1212V680H1304V720h32v-16h42v16H1410V652H1555V800zM0 716h1440v60H0z"/>
+        <g fill="none" stroke-width="5" stroke-linecap="round"><path class="cars" stroke="#ffd9a0" stroke-dasharray="16 54 16 104" d="M0 728h1440"/><path class="cars away" stroke="#ff7d5c" stroke-dasharray="12 78 12 88" d="M0 744h1440"/></g>
+      </svg>
       <div class="menu">
-        <h1>One Piece<span>Who's that pirate?</span></h1>
+        <nav class="games" id="games" aria-label="Choose a game"></nav>
+        <h1 id="hTitle"></h1>
         <p class="lead">Name the mystery character. Every guess gives you eight clues.</p>
-        <a class="play" href="#daily"><b id="hDaily"></b><span id="hDailyNote"></span></a>
+        <a class="play" href="#daily" data-page="daily"><b id="hDaily"></b><span id="hDailyNote"></span></a>
         <h2>Endless practice</h2>
         <div class="levels" id="hLevels"></div>
       </div>
@@ -90,7 +111,7 @@
         <ul class="legend" id="legend"></ul>
       </section>
       <section aria-labelledby="t-voyage">
-        <h2 id="t-voyage">Your voyage</h2>
+        <h2 id="t-voyage"></h2>
         <div id="hStats"></div>
       </section>
     </div>
@@ -132,16 +153,13 @@
   <!-- Settings -->
   <section data-view="settings" class="page narrow" hidden>
     <h1>Settings</h1>
-    <label class="opt"><span><b>Animations</b>Tile flips, reveals and the moving sea.</span><input type="checkbox" role="switch" id="sMotion"></label>
-    <label class="opt"><span><b>Wanted poster</b>Sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
-    <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streak and logbook from this browser.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
+    <label class="opt"><span><b>Animations</b>Tile flips, reveals and the moving scenery.</span><input type="checkbox" role="switch" id="sMotion"></label>
+    <label class="opt"><span><b>Clue summary</b>The wanted poster or case file that sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
+    <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streaks and logbooks for every game from this browser.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
   </section>
 </main>
 
-<footer>
-  <p>Spoilers: clues use the latest manga chapters.</p>
-  <p>MaxDle is a fan project, not affiliated with Eiichiro Oda, Shueisha or Toei. Character data and images from the <a href="https://onepiece.fandom.com">One Piece Wiki</a> (text CC BY-SA).</p>
-</footer>
+<footer id="credits"></footer>
 
 <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText">
   <form method="dialog">
@@ -151,7 +169,8 @@
 </dialog>
 
 <script src="data.js?v=836c75dd"></script>
-<script src="game.js?v=07fbd5e1"></script>
-<script src="app.js?v=63b4066d"></script>
+<script src="mcu.js?v=e83a3d4d"></script>
+<script src="game.js?v=b12f0f01"></script>
+<script src="app.js?v=8b89bd10"></script>
 </body>
 </html>

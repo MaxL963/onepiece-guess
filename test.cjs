@@ -1,9 +1,11 @@
 // Run: node test.cjs
 const assert = require('node:assert');
 const { ARCS, CHARS, PINS } = require('./data.js');
-const { compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
+const MCU = require('./mcu.js');
+const { CLUES, compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
+const OP = { clues: CLUES.op, steps: ARCS };
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
-const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
+const row = (g, a) => Object.fromEntries(compare(get(g), get(a), OP).map(x => [x.label, x.result]));
 
 // data
 assert(CHARS.length > 900);
@@ -29,7 +31,7 @@ assert.deepEqual(get('Figarland Shamrock').haki, ['Unknown']);
 assert(!CHARS.some(c => c.crew.some(x => /^(his|her|their) own/i.test(x))), 'two loners are not crewmates');
 
 // rules
-for (const c of CHARS) assert(compare(c, c, ARCS).every(x => x.result === 'hit'), c.name);
+for (const c of CHARS) assert(compare(c, c, OP).every(x => x.result === 'hit'), c.name);
 const nz = row('Nami', 'Roronoa Zoro');
 assert.equal(nz.Gender, 'miss'); assert.equal(nz.Affiliation, 'hit'); assert.equal(nz['Last Bounty'], 'up');
 assert.equal(nz.Height, 'up'); assert.equal(nz.Origin, 'near'); assert.equal(nz['First arc'], 'down');
@@ -37,18 +39,36 @@ assert.equal(row('Roronoa Zoro', 'Nami').Height, 'down');
 assert.equal(row('Buggy', 'Shanks').Affiliation, 'near', 'both ex-Roger Pirates');
 
 // poster: right phrasing, and everything marked sure is true
-const facts = (gs, a) => Object.fromEntries(deduce(gs.map(get), get(a), ARCS).map(x => [x.label, x.text]));
+const facts = (gs, a) => Object.fromEntries(deduce(gs.map(get), get(a), OP).map(x => [x.label, x.text]));
 assert.deepEqual(facts([], 'Nami').Gender, '');
 assert.equal(facts(['Roronoa Zoro'], 'Nami').Height, 'Under 181 cm');
 assert.equal(facts(['Roronoa Zoro', 'Tony Tony Chopper'], 'Nami').Height, '90 to 181 cm');
 assert.equal(facts(['Shanks'], 'Buggy').Affiliation, 'Tied to Red Hair Pirates');
-for (let i = 0; i < 3000; i++) {
-  const pick = k => CHARS[(i * k + k) % CHARS.length], a = pick(7);
-  const truth = compare(a, a, ARCS);
-  const [lo, hi] = arcRange([pick(13), pick(101)], a, ARCS);
-  assert(lo <= a.arc && a.arc <= hi, 'route line always contains the answer');
-  deduce([pick(13), pick(101), pick(389)], a, ARCS).forEach((d, k) => d.sure && assert.equal(d.text, truth[k].value, a.name + ' ' + d.label));
-}
+const sorted = s => s.split(', ').sort().join(); // "American, Pakistani" is the same fact either way round
+const honest = (chars, game) => {
+  for (let i = 0; i < 3000; i++) {
+    const pick = k => chars[(i * k + k) % chars.length], a = pick(7);
+    const truth = compare(a, a, game);
+    assert(truth.every(x => x.result === 'hit'), a.name);
+    const [lo, hi] = arcRange([pick(13), pick(101)], a, game.steps);
+    assert(lo <= a.arc && a.arc <= hi, 'route line always contains the answer');
+    deduce([pick(13), pick(101), pick(389)], a, game).forEach((d, k) => d.sure && assert.equal(sorted(d.text), sorted(String(truth[k].value)), a.name + ' ' + d.label));
+  }
+};
+honest(CHARS, OP);
+
+// MCU
+const M = { clues: CLUES.mcu, steps: MCU.TITLES }, hero = n => MCU.CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
+honest(MCU.CHARS, M);
+assert(MCU.CHARS.length > 900 && new Set(MCU.CHARS.map(c => c.name)).size === MCU.CHARS.length);
+for (const c of MCU.CHARS) assert(c.species[0] && c.hair[0] && c.from[0] && c.titles > 0 && c.arc <= c.last && MCU.TITLES[c.last] && (!c.known || c.mid), c.name);
+for (const n of ['Iron Man', 'Steve Rogers', 'Thanos', 'Groot', 'Drax the Destroyer', 'Loki', 'Shuri', 'Deadpool']) assert(hero(n).known, n);
+assert.equal(MCU.TITLES[hero('Steve Rogers').arc], 'The First Avenger');
+for (const [n, g] of [['Thor', 'Avengers'], ['Rocket Raccoon', 'Guardians of the Galaxy'], ['Crossbones', 'Hydra']]) assert.equal(hero(n).crew[0], g);
+for (const [q, n] of [['tony stark', 'Iron Man'], ['captain america', 'Steve Rogers'], ['captain america', 'Sam Wilson'], ['black widow', 'Natasha Romanoff'], ['bucky', 'Winter Soldier'], ['peter parker', 'Spider-Man'], ['wanda', 'Scarlet Witch']])
+  assert(search(MCU.CHARS, q).some(x => x.c.name === n), q);
+assert(!MCU.TITLES.some(t => /Doomsday/.test(t)), 'no Doomsday spoilers yet');
+for (const [d, n] of Object.entries(MCU.PINS)) assert.equal(dailyCharacter(MCU.CHARS, +d, MCU.PINS).name, n, 'locked MCU daily');
 
 // daily: stable, and no repeat within one full cycle
 const n = CHARS.filter(c => c.known).length;
@@ -67,8 +87,8 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['data.js', 'game.js', 'app.js', 'style.css']) {
+for (const f of ['data.js', 'mcu.js', 'game.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }
-console.log('ok', CHARS.length, 'characters');
+console.log('ok', CHARS.length, 'One Piece and', MCU.CHARS.length, 'MCU characters');

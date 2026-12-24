@@ -1,32 +1,52 @@
-// MaxDle interface. Rules live in game.js, characters in data.js.
+// MaxDle interface. Rules live in game.js, characters in data.js (One Piece) and mcu.js.
 const $ = id => document.getElementById(id);
-if (typeof CHARS === 'undefined' || typeof compare === 'undefined') {
+if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof compare === 'undefined') {
   $('broken').hidden = false;
-  throw Error('data.js or game.js did not load');
+  throw Error('data.js, mcu.js or game.js did not load');
 }
 
+// Everything that differs between games. To add one: build its data file, give it clues in game.js, and list it here.
+const GAMES = {
+  op: {
+    name: 'One Piece', tagline: "Who's that pirate?", chars: CHARS, steps: ARCS, pins: PINS, clues: CLUES.op,
+    store: 'wtp-', first: 0, // storage prefix, and the day number of daily #1
+    poster: ['Wanted', 'Name unknown'], stats: 'Your voyage', step: 'arc', debut: 'First appears: ',
+    legend: ['Female', 'Mythical Zoan', 'East Blue', '174 cm', '3B'],
+    spoilers: 'Spoilers: clues use the latest manga chapters.',
+    owner: 'Eiichiro Oda, Shueisha or Toei', wiki: ['One Piece Wiki', 'https://onepiece.fandom.com'],
+  },
+  mcu: {
+    name: 'MCU', tagline: "Who's behind the mask?", chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
+    store: 'wtp-mcu-', first: 357, // December 24, 2026
+    poster: ['Case file', 'Identity unknown'], stats: 'Your record', step: 'title', debut: 'First seen: ',
+    legend: ['Female', 'Avengers', 'Asgardian', '6', 'Endgame'],
+    spoilers: 'Spoilers: covers films and shows up to VisionQuest, but not Avengers: Doomsday.',
+    owner: 'Marvel or Disney', wiki: ['MCU Wiki', 'https://marvelcinematicuniverse.fandom.com'],
+  },
+};
+let gameId, G, byName, AZ;
+const link = p => gameId === 'op' ? '#' + p : p === 'home' ? '#' + gameId : `#${gameId}/${p}`; // One Piece keeps its original links
 const LEVELS = {
   known: { name: 'Well-known', note: 'The most seen faces' },
   mid: { name: 'Deep cuts', note: 'For regular readers' },
   all: { name: 'Everyone', note: 'Brutal' },
 };
-const inLevel = k => k === 'all' ? CHARS : CHARS.filter(c => c[k]);
-const CLUES = ['Gender', 'Affiliation', 'Devil Fruit', 'Haki', 'Last Bounty', 'Height', 'Origin', 'First arc'];
+const inLevel = k => k === 'all' ? G.chars : G.chars.filter(c => c[k]);
 const MARK = { hit: '✓', near: '~', miss: '✕', up: '▲', down: '▼' };
 const SAY = { hit: 'match', near: 'partly right', miss: 'wrong', up: 'answer is higher or later', down: 'answer is lower or earlier' };
 const EMOJI = { hit: '🟩', near: '🟨', miss: '⬛', up: '🔼', down: '🔽' };
-const byName = new Map(CHARS.map(c => [c.name, c]));
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : word.endsWith('s') ? 'es' : 's'}`;
 
 // ---------- storage (keys kept from the first version, so saved games carry over) ----------
-const KEYS = ['daily', 'practice', 'stats', 'pool', 'log', 'prefs'];
+const KEYS = ['daily', 'practice', 'stats', 'pool', 'log'];
+const keyOf = k => (k === 'prefs' ? 'wtp-' : G.store) + k; // settings are shared by all games
 const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('wtp-' + k)) ?? d; } catch { return d; } },
+  get(k, d) { try { return JSON.parse(localStorage.getItem(keyOf(k))) ?? d; } catch { return d; } },
   round(k) { const s = store.get(k); return Array.isArray(s?.guesses) ? s : null; }, // damaged saves count as none
   log() { const l = store.get('log'); return Array.isArray(l) ? l.filter(r => r?.name) : []; },
   stats() { return { streak: 0, best: 0, ...store.get('stats') }; },
-  set(k, v) { try { localStorage.setItem('wtp-' + k, JSON.stringify(v)); } catch {} },
-  clear() { try { KEYS.forEach(k => localStorage.removeItem('wtp-' + k)); } catch {} },
+  set(k, v) { try { localStorage.setItem(keyOf(k), JSON.stringify(v)); } catch {} },
+  clear() { try { localStorage.removeItem('wtp-prefs'); for (const g of Object.values(GAMES)) KEYS.forEach(k => localStorage.removeItem(g.store + k)); } catch {} },
 };
 const prefs = () => ({ motion: true, poster: true, ...store.get('prefs') });
 const level = () => LEVELS[store.get('pool')] ? store.get('pool') : 'known';
@@ -74,7 +94,7 @@ function start(m, fresh) {
   mode = m; today = dayNumber();
   let s;
   if (mode === 'daily') {
-    answer = dailyCharacter(CHARS, today, PINS);
+    answer = dailyCharacter(G.chars, today, G.pins);
     s = store.round('daily');
     if (s?.day !== today) s = null;
   } else {
@@ -116,7 +136,7 @@ function guess(c) {
   $('board').prepend(li);
   if (c === answer) finish('won');
   save(); render(true);
-  if (!over && compare(c, answer, ARCS).every(t => t.result === 'hit')) say(`Every clue matches, but it isn't ${c.name}. Someone very similar!`);
+  if (!over && compare(c, answer, G).every(t => t.result === 'hit')) say(`Every clue matches, but it isn't ${c.name}. Someone very similar!`);
   if (matchMedia('(max-width: 760px)').matches) (over ? $('end') : li).scrollIntoView({ block: 'center', behavior: prefs().motion ? 'smooth' : 'auto' });
 }
 async function newPractice(k = level()) {
@@ -133,20 +153,20 @@ async function newPractice(k = level()) {
 function row(c, isNew) {
   return el('li', { className: isNew ? 'new' : '' },
     el('div', { className: 'who' }, face(c, 160, 'eager'), c.name),
-    ...compare(c, answer, ARCS).map((t, i) => tile(t.label, t.value, t.result, i)));
+    ...compare(c, answer, G).map((t, i) => tile(t.label, t.value, t.result, i)));
 }
 function say(text, warn = false) {
   $('status').textContent = text;
   $('status').className = warn ? 'warn' : '';
 }
-const BLANK = '<svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#2b1d10" d="M14 74c2-14 12-20 26-23v-5c-7-4-11-12-11-22 0-14 8-22 21-22s21 8 21 22c0 10-4 18-11 22v5c14 3 24 9 26 23z"/><text x="50" y="35" font-size="26" text-anchor="middle" fill="#e9d6aa" font-family="Dela Gothic One, sans-serif">?</text></svg>';
+const BLANK = '<svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="var(--ink)" d="M14 74c2-14 12-20 26-23v-5c-7-4-11-12-11-22 0-14 8-22 21-22s21 8 21 22c0 10-4 18-11 22v5c14 3 24 9 26 23z"/><text x="50" y="35" font-size="26" text-anchor="middle" fill="var(--sand)" font-family="Dela Gothic One, sans-serif">?</text></svg>';
 function drawPoster(fresh) {
   const show = prefs().poster || !!over;
   $('poster').hidden = !show;
   $('poster').parentElement.classList.toggle('no-poster', !show);
   if (!show) return;
-  const facts = deduce(over ? [...guesses, answer] : guesses, answer, ARCS);
-  const before = fresh ? deduce(guesses.slice(0, -1), answer, ARCS) : facts;
+  const facts = deduce(over ? [...guesses, answer] : guesses, answer, G);
+  const before = fresh ? deduce(guesses.slice(0, -1), answer, G) : facts;
   const photo = el('div', { className: 'photo' });
   if (over) photo.append(face(answer, 420, 'eager')); else photo.innerHTML = BLANK;
   const list = pairs('', facts.map(f => [f.label, f.text || '?']));
@@ -156,22 +176,22 @@ function drawPoster(fresh) {
     dd.style.setProperty('--i', i);
   });
   $('poster').classList.toggle('found', !!over);
-  $('poster').replaceChildren(el('h2', { textContent: 'Wanted' }), photo,
-    el('p', { className: 'name', textContent: over ? answer.name : 'Name unknown' }), list);
+  $('poster').replaceChildren(el('h2', { textContent: G.poster[0] }), photo,
+    el('p', { className: 'name', textContent: over ? answer.name : G.poster[1] }), list);
 }
 function drawRoute() {
-  const [lo, hi] = over ? [answer.arc, answer.arc] : arcRange(guesses, answer, ARCS);
+  const [lo, hi] = over ? [answer.arc, answer.arc] : arcRange(guesses, answer, G.steps);
   const tried = new Set(guesses.map(c => c.arc));
-  const text = lo === hi ? ARCS[lo] : hi - lo + 1 === ARCS.length ? 'Could be any arc' : `${ARCS[lo]} to ${ARCS[hi]}`;
-  const stops = el('div', { className: 'stops' }, ...ARCS.map((a, i) => el('i', {
+  const text = lo === hi ? G.steps[lo] : hi - lo + 1 === G.steps.length ? `could be any ${G.step}` : `${G.steps[lo]} to ${G.steps[hi]}`;
+  const stops = el('div', { className: G.steps.length > 40 ? 'stops many' : 'stops' }, ...G.steps.map((a, i) => el('i', {
     title: a,
     className: [i >= lo && i <= hi && 'in', tried.has(i) && 'tried', lo === hi && i === lo && 'here'].filter(Boolean).join(' '),
   })));
   stops.setAttribute('aria-hidden', 'true');
   $('route').replaceChildren(
-    el('p', {}, 'First appears: ' + text, el('span', { textContent: lo === hi ? 'Arc found' : plural(hi - lo + 1, 'possible arc') })),
+    el('p', {}, G.debut + text, el('span', { textContent: lo === hi ? `${G.step[0].toUpperCase() + G.step.slice(1)} found` : plural(hi - lo + 1, 'possible ' + G.step) })),
     stops,
-    el('p', { className: 'ends' }, el('span', { textContent: ARCS[0] }), el('span', { textContent: ARCS.at(-1) })));
+    el('p', { className: 'ends' }, el('span', { textContent: G.steps[0] }), el('span', { textContent: G.steps.at(-1) })));
 }
 function untilMidnight() {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
@@ -179,13 +199,14 @@ function untilMidnight() {
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 }
 const clock = () => el('time', { textContent: untilMidnight() }); // kept current by the timer at the bottom
+const dailyNo = day => day - G.first + 1;
 function streak() { // a missed day ends the streak even before the next game
   const s = store.stats();
   return { now: s.last >= dayNumber() - 1 ? s.streak : 0, best: s.best };
 }
 function render(fresh) {
   const n = guesses.length, daily = mode === 'daily';
-  $('pTitle').textContent = daily ? `Daily #${today + 1}` : 'Practice';
+  $('pTitle').textContent = `${G.name} ${daily ? 'daily #' + dailyNo(today) : 'practice'}`;
   say(over ? 'Round finished.' : n ? `${plural(n, 'guess')} so far. No limit.` : 'Guess as many times as you like.');
   $('poolBox').hidden = daily;
   document.querySelectorAll('[name=pool]').forEach(r => r.checked = r.value === level());
@@ -205,22 +226,21 @@ function render(fresh) {
       el('h2', { textContent: over === 'won' ? `Found in ${plural(n, 'guess')}` : `It was ${answer.name}` }),
       el('p', {}, ...(daily ? [`Streak ${st.now}, best ${st.best}. Next character in `, clock(), '.'] : [over === 'won' ? `${answer.name} is in your logbook.` : 'The trail went cold. Try another one.']))),
     el('nav', { ariaLabel: 'Next steps' },
-      daily ? el('button', { className: 'btn gold', textContent: 'Play practice', onclick: () => location.hash = 'practice' })
+      daily ? el('button', { className: 'btn gold', textContent: 'Play practice', onclick: () => location.hash = link('practice') })
         : el('button', { className: 'btn gold', textContent: 'Next character', onclick: () => { newPractice(); $('q').focus(); } }),
       el('button', { className: 'btn', textContent: 'Copy result', onclick: copy })));
 }
 async function copy(e) {
-  const lines = guesses.map(g => compare(g, answer, ARCS).map(t => EMOJI[t.result]).join(''));
+  const lines = guesses.map(g => compare(g, answer, G).map(t => EMOJI[t.result]).join(''));
   const shown = lines.length > 10 ? [...lines.slice(0, 4), '...', ...lines.slice(-5)] : lines;
-  const text = [`MaxDle One Piece, ${mode === 'daily' ? `daily #${today + 1}` : 'practice'}: ${over === 'won' ? plural(guesses.length, 'guess') : 'gave up'}`, ...shown].join('\n');
+  const text = [`MaxDle ${G.name}, ${mode === 'daily' ? 'daily #' + dailyNo(today) : 'practice'}: ${over === 'won' ? plural(guesses.length, 'guess') : 'gave up'}`, ...shown].join('\n');
   try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
   catch { prompt('Copy your result:', text); }
 }
 
 // ---------- name search ----------
-const AZ = [...CHARS].sort((a, b) => a.name.localeCompare(b.name));
 let hits = [], active = -1;
-const find = typed => typed ? search(CHARS.filter(c => !guesses.includes(c)), typed) : AZ.filter(c => !guesses.includes(c)).map(c => ({ c, via: '' }));
+const find = typed => typed ? search(G.chars.filter(c => !guesses.includes(c)), typed) : AZ.filter(c => !guesses.includes(c)).map(c => ({ c, via: '' }));
 function closeList() {
   hits = []; active = -1;
   $('list').hidden = true; $('list').replaceChildren();
@@ -299,15 +319,15 @@ function figures() {
 function drawHome() {
   const d = store.round('daily'), live = d?.day === dayNumber() ? d : null;
   $('hDaily').textContent = live?.over ? "Today's result" : live?.guesses.length ? "Continue today's daily" : "Play today's daily";
-  $('hDailyNote').replaceChildren(...(live?.over ? ['Next in ', clock()] : [live?.guesses.length ? `${plural(live.guesses.length, 'guess')} so far` : `Character #${dayNumber() + 1}`]));
+  $('hDailyNote').replaceChildren(...(live?.over ? ['Next in ', clock()] : [live?.guesses.length ? `${plural(live.guesses.length, 'guess')} so far` : `Character #${dailyNo(dayNumber())}`]));
   $('hStats').replaceChildren(figures(), totals().log.length
-    ? el('a', { href: '#logbook', textContent: 'Open your logbook' })
+    ? el('a', { href: link('logbook'), textContent: 'Open your logbook' })
     : el('p', { className: 'lead', textContent: 'Finish a round and your results start here.' }));
 }
 function drawLogbook() {
   const { log, won } = totals();
   if (!log.length) {
-    return $('records').replaceChildren(figures(), el('p', { className: 'blank', textContent: "Nothing logged yet. Every character you find gets pinned here." }), el('p', {}, el('a', { href: '#daily', textContent: "Play today's daily" })));
+    return $('records').replaceChildren(figures(), el('p', { className: 'blank', textContent: "Nothing logged yet. Every character you find gets pinned here." }), el('p', {}, el('a', { href: link('daily'), textContent: "Play today's daily" })));
   }
   const bands = [[1, 3], [4, 6], [7, 9], [10, 14], [15, Infinity]].map(([a, b]) => [b === Infinity ? `${a} or more` : `${a} to ${b}`, won.filter(r => r.n >= a && r.n <= b).length]);
   const bars = pairs('bars', bands), top = Math.max(1, ...bands.map(b => b[1]));
@@ -317,7 +337,7 @@ function drawLogbook() {
   $('records').replaceChildren(figures(),
     el('p', { className: 'lead', textContent: `${plural(log.length, 'round')} played, ${log.length - won.length} given up.` }),
     el('h2', { textContent: 'Guesses needed' }), bars,
-    el('h2', { textContent: `Characters found: ${best.size} of ${CHARS.length}` }),
+    el('h2', { textContent: `Characters found: ${best.size} of ${G.chars.length}` }),
     el('ul', { className: 'found-list' }, ...[...best].reverse().map(([name, n]) => el('li', {}, face(byName.get(name)), name, el('small', { textContent: plural(n, 'guess') })))));
 }
 function applyPrefs() {
@@ -328,65 +348,89 @@ function applyPrefs() {
 }
 $('sMotion').onchange = $('sPoster').onchange = () => { store.set('prefs', { motion: $('sMotion').checked, poster: $('sPoster').checked }); applyPrefs(); };
 $('sReset').onclick = async () => {
-  if (!await ask('Delete all progress?', "Your rounds, streak and logbook are removed from this browser. This can't be undone.", 'Delete progress')) return;
+  if (!await ask('Delete all progress?', "Your rounds, streaks and logbooks for every game are removed from this browser. This can't be undone.", 'Delete progress')) return;
   store.clear(); applyPrefs();
   $('sReset').textContent = 'Deleted'; $('sReset').disabled = true;
 };
 
-// ---------- pages (#home, #daily, #practice, #logbook, #settings) ----------
+// ---------- pages (#home, #daily, #practice, #logbook, #settings; other games: #mcu, #mcu/daily, ...) ----------
 const PAGES = {
   home: ['home', drawHome], daily: ['play', () => start('daily')], practice: ['play', () => { start('practice'); save(); }],
   logbook: ['logbook', drawLogbook],
   settings: ['settings', () => { $('sReset').textContent = 'Delete progress'; $('sReset').disabled = false; }],
 };
-const page = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+function address() {
+  const [a, b] = location.hash.slice(1).split('/'), id = a !== 'op' && GAMES[a] ? a : 'op', p = id === 'op' ? a : b;
+  return [id, PAGES[p] ? p : 'home'];
+}
+const page = () => address()[1];
 let shownDay;
 function route() {
-  const name = page(), [view, draw] = PAGES[name];
+  const [id, name] = address(), [view, draw] = PAGES[name];
+  if (id !== gameId) setGame(id);
   shownDay = dayNumber();
   if ($('ask').open) $('ask').close(''); // Back button while a question is open means no
   document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
-  document.querySelectorAll('.nav nav a').forEach(a => a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.title = name === 'home' ? 'MaxDle' : `${name[0].toUpperCase() + name.slice(1)} | MaxDle`;
+  document.querySelectorAll('.nav nav a').forEach(a => a.dataset.page === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.title = name === 'home' ? `${G.name} | MaxDle` : `${name[0].toUpperCase() + name.slice(1)} | ${G.name} | MaxDle`;
   draw();
   scrollTo(0, 0);
 }
 
-// ---------- start ----------
-for (const [k, l] of Object.entries(LEVELS)) {
-  const n = inLevel(k).length;
-  $('hLevels').append(el('button', { onclick: async () => {
-    const s = store.round('practice');
-    if (k !== level() || s?.over) { if (!await newPractice(k)) return; }
-    location.hash = 'practice';
-  } }, el('b', { textContent: l.name }), el('small', { textContent: `${n} characters` }), el('small', { textContent: l.note })));
-  const radio = el('input', { type: 'radio', name: 'pool', value: k, className: 'sr', onchange: async () => { if (!await newPractice(k)) render(); } });
-  $('poolBox').append(el('label', {}, radio, `${l.name} (${n})`));
-}
-$('cols').append(...['Your guess', ...CLUES].map(t => el('span', { textContent: t })));
-$('legend').append(...[
-  ['Female', 'hit', 'Match. The answer has this too.'],
-  ['Mythical Zoan', 'near', 'Partly right: related, or some of it matches.'],
-  ['East Blue', 'miss', 'Wrong. Cross it off.'],
-  ['174 cm', 'up', 'The answer is higher, or first appears later.'],
-  ['3B', 'down', 'The answer is lower, or first appears earlier.'],
-].map(([v, r, t]) => el('li', {}, tile('', v, r), t)));
+// ---------- switching games ----------
+function setGame(id) {
+  gameId = id; G = GAMES[id];
+  byName = new Map(G.chars.map(c => [c.name, c]));
+  AZ = [...G.chars].sort((a, b) => a.name.localeCompare(b.name));
+  document.documentElement.dataset.game = id;
+  document.querySelectorAll('.scene').forEach(s => s.style.display = s.dataset.game === id ? '' : 'none');
+  document.querySelectorAll('a[data-page]').forEach(a => a.href = link(a.dataset.page));
+  $('games').replaceChildren(...Object.entries(GAMES).map(([k, g]) => {
+    const a = el('a', { href: k === 'op' ? '#home' : '#' + k, textContent: g.name });
+    if (k === id) a.setAttribute('aria-current', 'true');
+    return a;
+  }));
+  $('hTitle').replaceChildren(G.name, el('span', { textContent: G.tagline }));
+  $('t-voyage').textContent = G.stats;
+  $('route').setAttribute('aria-label', 'First appearance');
+  $('credits').replaceChildren(el('p', { textContent: G.spoilers }), el('p', {},
+    `MaxDle is a fan project, not affiliated with ${G.owner}. Character data and images from the `, el('a', { href: G.wiki[1], textContent: G.wiki[0] }), ' (text CC BY-SA).'));
 
-// A daily finished before the logbook existed still counts.
-const old = store.round('daily');
+  $('hLevels').replaceChildren(); $('poolBox').querySelectorAll('label').forEach(l => l.remove());
+  for (const [k, l] of Object.entries(LEVELS)) {
+    const n = inLevel(k).length;
+    $('hLevels').append(el('button', { onclick: async () => {
+      const s = store.round('practice');
+      if (k !== level() || s?.over) { if (!await newPractice(k)) return; }
+      location.hash = link('practice');
+    } }, el('b', { textContent: l.name }), el('small', { textContent: `${n} characters` }), el('small', { textContent: l.note })));
+    const radio = el('input', { type: 'radio', name: 'pool', value: k, className: 'sr', onchange: async () => { if (!await newPractice(k)) render(); } });
+    $('poolBox').append(el('label', {}, radio, `${l.name} (${n})`));
+  }
+  $('cols').replaceChildren(...['Your guess', ...G.clues.map(c => c.label)].map(t => el('span', { textContent: t })));
+  const MEANING = [['hit', 'Match. The answer has this too.'], ['near', 'Partly right: related, or some of it matches.'], ['miss', 'Wrong. Cross it off.'],
+    ['up', 'The answer is higher, or comes later.'], ['down', 'The answer is lower, or comes earlier.']];
+  $('legend').replaceChildren(...MEANING.map(([r, t], i) => el('li', {}, tile('', G.legend[i], r), t)));
+}
+
+// ---------- start ----------
+setGame(address()[0]);
+// A One Piece daily finished before the logbook existed still counts.
+const old = gameId === 'op' && store.round('daily');
 if (old?.over && !store.get('log')) record({ mode: 'daily', day: old.day, name: dailyCharacter(CHARS, old.day, PINS).name, won: old.over === 'won', n: old.guesses.length });
 
 $('skip').onclick = e => { e.preventDefault(); $('main').focus(); };
 document.addEventListener('visibilitychange', () => { // came back after midnight
   if (!document.hidden && (page() === 'home' || page() === 'daily' && today !== dayNumber())) route();
 });
-new IntersectionObserver(([e]) => e.target.classList.toggle('off', !e.isIntersecting)).observe(document.querySelector('.scene'));
+const sceneWatch = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)));
+document.querySelectorAll('.scene').forEach(s => sceneWatch.observe(s));
 addEventListener('hashchange', route);
 // Another tab saved something: show it here too, so tabs never overwrite each other or count a win twice.
 addEventListener('storage', e => {
   const p = page();
   if (e.key === 'wtp-prefs') applyPrefs();
-  else if (p === 'home' || p === 'logbook' || !e.key || e.key === 'wtp-' + p) PAGES[p][1]();
+  else if (p === 'home' || p === 'logbook' || !e.key || e.key === G.store + p) PAGES[p][1]();
 });
 setInterval(() => {
   document.querySelectorAll('time').forEach(t => t.textContent = untilMidnight());

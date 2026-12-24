@@ -28,6 +28,13 @@
   --z-cols: 2; --z-finder: 5; --z-nav: 10;
   --wide: 1320px; --nav-h: 64px;
 }
+/* MCU: same shapes, night-city colors */
+[data-game=mcu] {
+  --navy: #17122b; --ocean: #231b45; --raised: #3a2d68; --line: #5f4f9c;
+  --cyan: #9ad4ff; --gold: #ff8463; --gold-hi: #ff9d82;
+  --sand: #dcdeee; --sand-lo: #aeb3d2; --ink: #17122b; --ink-soft: #484268;
+  --gray: #c0b9da; --miss: #342a5e; --lift: 0 14px 34px #0a0718cc;
+}
 /* Breakpoints: 760px phone / tablet, 1180px stacked / side-by-side game. */
 
 /* ---------- Base ---------- */
@@ -100,10 +107,35 @@ button, input { font: inherit; color: inherit; }
 @keyframes flap { from { transform: scaleY(1.15); } to { transform: scaleY(.25); } }
 .trail { animation: sail 1.6s linear infinite; }
 @keyframes sail { to { stroke-dashoffset: -26; } }
+/* The night city: rings turn, beams sweep, traffic flows. Dash offsets move exactly one dash pattern. */
+.dial { transform-origin: 1080px 380px; animation: turn 50s linear infinite; }
+.dial.back { animation-duration: 110s; animation-direction: reverse; }
+.beam { transform-origin: 880px 600px; animation: sweep 9s ease-in-out infinite alternate; }
+.beam.late { transform-origin: 1290px 600px; animation-duration: 12s; animation-direction: alternate-reverse; }
+@keyframes sweep { from { transform: rotate(-9deg); } to { transform: rotate(24deg); } }
+.blink path { animation: glint 5s ease-in-out infinite; }
+.blink path:nth-child(2) { animation-duration: 7s; animation-delay: -2s; } .blink path:nth-child(3) { animation-duration: 8.500s; animation-delay: -5s; }
+.beacon { animation: glint 1.6s ease-in-out infinite; }
+.cars { animation: cars 3.200s linear infinite; }
+.cars.away { animation: away 4s linear infinite; }
+@keyframes cars { to { stroke-dashoffset: -190; } }
+@keyframes away { to { stroke-dashoffset: 190; } }
+.heli { animation: patrol 30s linear infinite; }
+@keyframes patrol { from { transform: translate(1500px, 250px); } to { transform: translate(560px, 330px); opacity: 1; } 88% { opacity: 1; } 99%, 100% { opacity: 0; } }
+.hover { animation: hover 2.4s ease-in-out infinite alternate; }
+@keyframes hover { from { transform: translateY(-7px) rotate(-3deg); } to { transform: translateY(7px) rotate(1deg); } }
+.rotor { transform-box: fill-box; transform-origin: center; animation: rotor .12s linear infinite alternate; }
+@keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(.3); } }
+.comet { opacity: 0; animation: comet 11s linear infinite; }
+@keyframes comet { 0%, 60% { opacity: 0; transform: translate(640px, 40px) rotate(12deg); } 63% { opacity: 1; } 74% { opacity: 1; } 78%, 100% { opacity: 0; transform: translate(1440px, 210px) rotate(12deg); } }
 /* Paused by app.js while the scene is scrolled out of view */
 .scene.off * { animation-play-state: paused; }
 .menu { position: relative; width: 100%; max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
 .menu > * { max-width: 480px; }
+.games { display: flex; gap: var(--s1); margin-bottom: var(--s5); }
+.games a { display: grid; place-items: center; min-height: 44px; padding: 0 var(--s4); font-weight: 700; color: var(--white); text-decoration: none; background: var(--navy); border-radius: var(--r); transition: background var(--fast); }
+.games a:hover { background: var(--raised); }
+.games a[aria-current] { background: var(--white); color: var(--ink); }
 .menu h1 { max-width: 640px; font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: 1; }
 .menu h1 span { display: block; margin-top: var(--s3); font-size: .4em; line-height: 1.2; color: var(--gold); }
 .menu .lead { margin: var(--s4) 0 var(--s5); color: var(--white); font-size: 1.15rem; }
@@ -228,6 +260,13 @@ label.opt { cursor: pointer; }
 .stops .here::after { width: 18px; height: 18px; background: var(--gold); border-radius: 0; transform: translate(-50%, -50%) rotate(45deg); box-shadow: none; }
 .route .ends { justify-content: space-between; font-size: var(--t-xs); font-weight: 500; }
 
+/* Long timelines (MCU has 67 titles): solid blocks instead of dots */
+.many { gap: 1px; }
+.many i { height: 14px; }
+.many i::after { display: none; }
+.many .tried { background: var(--gray); }
+.many .here { flex: none; width: 14px; height: 24px; background: var(--gold); }
+
 /* Guess log */
 .blank { padding: var(--s5); max-width: 62ch; color: var(--gray); box-shadow: inset 4px 0 0 var(--raised); }
 .cols, #board > li { display: grid; grid-template-columns: 120px repeat(8, minmax(0, 1fr)); gap: var(--s1); }
@@ -291,7 +330,9 @@ footer p { max-width: 80ch; }
   .menu > * { max-width: none; }
   .menu h1 { font-size: clamp(2.3rem, 12vw, 3.4rem); text-shadow: 0 0 18px var(--navy); }
   .menu .lead { margin: var(--s3) 0 var(--s4); font-size: var(--t-m); }
-  .trail { display: none; }
+  .trail, .cars { display: none; }
+  .games { position: absolute; top: -184px; margin: 0; }
+  .games a:not([aria-current]) { background: var(--navy); }
   .levels button { flex-wrap: wrap; gap: 0 var(--s3); min-height: 60px; background: var(--ocean); }
   .levels small:last-child { flex-basis: 100%; margin-top: -.2rem; }
   .deck { grid-template-columns: 1fr; }

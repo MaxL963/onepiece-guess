@@ -1,54 +1,81 @@
-// Pure game rules, shared by index.html and test.cjs.
+// Pure rules for every MaxDle game, shared by index.html and test.cjs.
 const fmtBounty = b => b === null ? 'Unknown' : b === 0 ? 'None' :
   b >= 1e9 ? +(b / 1e9).toFixed(3) + 'B' : b >= 1e6 ? +(b / 1e6).toFixed(1) + 'M' : b.toLocaleString('en-US');
 
-function compare(guess, answer, arcs) {
-  const overlap = (a, b) => a.some(x => b.includes(x));
-  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
-  const three = (same, near) => same ? 'hit' : near ? 'near' : 'miss';
-  const number = (a, b) => a === b ? 'hit' : a === null || b === null ? 'miss' : b > a ? 'up' : 'down';
-  const base = list => list.map(t => t.replace(/^(Mythical|Ancient) /, ''));
-  const [sea, town] = guess.origin;
-  return [
-    ['Gender', guess.gender, three(guess.gender === answer.gender)],
-    ['Affiliation', guess.crew[0] || 'None', three(guess.crew[0] === answer.crew[0], overlap(guess.crew, answer.crew))],
-    ['Devil Fruit', guess.fruit.join(' + ') || 'None', three(sameSet(guess.fruit, answer.fruit), overlap(base(guess.fruit), base(answer.fruit)))],
-    ['Haki', guess.haki.join(', ') || 'None', three(sameSet(guess.haki, answer.haki), overlap(guess.haki, answer.haki))],
-    ['Last Bounty', fmtBounty(guess.bounty), number(guess.bounty, answer.bounty)],
-    ['Height', guess.height ? guess.height + ' cm' : 'Unknown', number(guess.height, answer.height)],
-    ['Origin', town ? `${sea} (${town})` : sea, three(sea === answer.origin[0] && town === answer.origin[1], sea === answer.origin[0])],
-    ['First arc', arcs[guess.arc], number(guess.arc, answer.arc)],
-  ].map(([label, value, result]) => ({ label, value, result }));
+// The eight clues of each game. "kind" picks the rule:
+// same: equal or not. set: equal, or partly shared. lead: like set, but the first entry is the main one.
+// place: [region, town]. number: higher or lower. step: like number, but counts along the game's timeline.
+const CLUES = {
+  op: [
+    { label: 'Gender', key: 'gender', kind: 'same' },
+    { label: 'Affiliation', key: 'crew', kind: 'lead', near: 'Tied to ' },
+    { label: 'Devil Fruit', key: 'fruit', kind: 'set', join: ' + ', near: 'Close to ', loose: t => t.replace(/^(Mythical|Ancient) /, '') },
+    { label: 'Haki', key: 'haki', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Last Bounty', key: 'bounty', kind: 'number', show: fmtBounty },
+    { label: 'Height', key: 'height', kind: 'number', show: h => h ? h + ' cm' : 'Unknown' },
+    { label: 'Origin', key: 'origin', kind: 'place' },
+    { label: 'First arc', key: 'arc', kind: 'step' },
+  ],
+  mcu: [
+    { label: 'Gender', key: 'gender', kind: 'same' },
+    { label: 'Species', key: 'species', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Group', key: 'crew', kind: 'lead', near: 'Tied to ' },
+    { label: 'Hair', key: 'hair', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'From', key: 'from', kind: 'set', join: ', ', near: 'Partly ' },
+    { label: 'Titles', key: 'titles', kind: 'number', show: String },
+    { label: 'First seen', key: 'arc', kind: 'step' },
+    { label: 'Last seen', key: 'last', kind: 'step' },
+  ],
+};
+
+// game: { clues: one of CLUES, steps: names along the timeline }
+function show({ key, kind, join, show }, c, steps) {
+  const v = c[key];
+  if (kind === 'step') return steps[v];
+  if (kind === 'lead') return v[0] || 'None';
+  if (kind === 'set') return v.join(join) || 'None';
+  if (kind === 'place') return v[1] ? `${v[0]} (${v[1]})` : v[0];
+  return show ? show(v) : v;
 }
+function judge({ key, kind, loose = x => x }, guess, answer) {
+  const a = guess[key], b = answer[key];
+  const three = (same, near) => same ? 'hit' : near ? 'near' : 'miss';
+  const overlap = () => a.map(loose).some(x => b.map(loose).includes(x));
+  if (kind === 'same') return three(a === b);
+  if (kind === 'lead') return three(a[0] === b[0], overlap());
+  if (kind === 'set') return three(a.length === b.length && a.every(x => b.includes(x)), overlap());
+  if (kind === 'place') return three(a[0] === b[0] && a[1] === b[1], a[0] === b[0]);
+  return a === b ? 'hit' : a === null || b === null ? 'miss' : b > a ? 'up' : 'down';
+}
+const compare = (guess, answer, game) =>
+  game.clues.map(clue => ({ label: clue.label, value: show(clue, guess, game.steps), result: judge(clue, guess, answer) }));
 
 // What the guesses so far prove about the answer, one line per clue ('' = nothing yet).
 // Uses only guesses and their results, so it never reveals more than the board does.
-function deduce(guesses, answer, arcs) {
-  const rows = guesses.map(c => ({ c, r: compare(c, answer, arcs) }));
-  const NEAR = { Affiliation: 'Tied to ', 'Devil Fruit': 'Close to ', Haki: 'Partly ' };
-  const NUM = { 'Last Bounty': ['bounty', fmtBounty], Height: ['height', h => h + ' cm'], 'First arc': ['arc', a => arcs[a]] };
-  return ['Gender', 'Affiliation', 'Devil Fruit', 'Haki', 'Last Bounty', 'Height', 'Origin', 'First arc'].map((label, i) => {
-    const hit = rows.find(x => x.r[i].result === 'hit');
-    if (hit) return { label, text: hit.r[i].value, sure: true };
-    if (!NUM[label]) {
-      const near = rows.findLast(x => x.r[i].result === 'near');
-      return { label, text: !near ? '' : label === 'Origin' ? near.c.origin[0] : NEAR[label] + near.r[i].value };
+function deduce(guesses, answer, { clues, steps }) {
+  return clues.map(clue => {
+    const { label, key, kind } = clue, rows = guesses.map(c => ({ v: c[key], text: show(clue, c, steps), result: judge(clue, c, answer) }));
+    const hit = rows.find(x => x.result === 'hit');
+    if (hit) return { label, text: hit.text, sure: true };
+    if (kind !== 'number' && kind !== 'step') {
+      const near = rows.findLast(x => x.result === 'near');
+      return { label, text: !near ? '' : kind === 'place' ? near.v[0] : clue.near + near.text };
     }
-    const [key, fmt] = NUM[label];
-    if (rows.some(x => x.r[i].result === 'miss' && x.c[key] !== null)) return { label, text: 'Unknown', sure: true };
-    const lo = Math.max(...rows.filter(x => x.r[i].result === 'up').map(x => x.c[key]));
-    const hi = Math.min(...rows.filter(x => x.r[i].result === 'down').map(x => x.c[key]));
-    const [over, under] = key === 'arc' ? ['After ', 'Before '] : ['Over ', 'Under '];
-    if (key === 'arc' && hi - lo === 2) return { label, text: arcs[lo + 1], sure: true };
-    const text = lo > -Infinity && hi < Infinity ? (key === 'arc' ? `After ${fmt(lo)}, before ${fmt(hi)}` : `${fmt(lo).replace(' cm', '')} to ${fmt(hi)}`)
+    if (rows.some(x => x.result === 'miss' && x.v !== null)) return { label, text: 'Unknown', sure: true };
+    const step = kind === 'step', fmt = v => show(clue, { [key]: v }, steps);
+    const lo = Math.max(...rows.filter(x => x.result === 'up').map(x => x.v));
+    const hi = Math.min(...rows.filter(x => x.result === 'down').map(x => x.v));
+    const [over, under] = step ? ['After ', 'Before '] : ['Over ', 'Under '];
+    if (step && hi - lo === 2) return { label, text: steps[lo + 1], sure: true };
+    const text = lo > -Infinity && hi < Infinity ? (step ? `After ${fmt(lo)}, before ${fmt(hi)}` : `${fmt(lo).replace(' cm', '')} to ${fmt(hi)}`)
       : lo > -Infinity ? over + fmt(lo) : hi < Infinity ? under + fmt(hi) : '';
     return { label, text };
   });
 }
 
-// First and last story arc the answer could still debut in, as [low, high] indexes.
-function arcRange(guesses, answer, arcs) {
-  let lo = 0, hi = arcs.length - 1;
+// First and last step of the timeline (story arc, film) the answer could still debut in, as [low, high] indexes.
+function arcRange(guesses, answer, steps) {
+  let lo = 0, hi = steps.length - 1;
   for (const { arc } of guesses) {
     if (arc === answer.arc) return [arc, arc];
     if (arc < answer.arc) lo = Math.max(lo, arc + 1); else hi = Math.min(hi, arc - 1);
@@ -101,4 +128,4 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-if (typeof module !== 'undefined') module.exports = { compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { CLUES, compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };
