@@ -250,6 +250,7 @@ label.opt { cursor: pointer; }
 .hints .btn small { display: block; font-size: var(--t-xs); font-weight: 600; }
 .hints .btn:disabled { background: var(--ocean); color: var(--gray); cursor: default; transform: none; }
 .hints blockquote { flex: 1 1 260px; margin: 0; padding: var(--s3) var(--s4); font-size: var(--t-m); font-weight: 600; background: var(--sand); color: var(--ink); border-radius: var(--r); overflow-wrap: anywhere; }
+.hints blockquote small { display: block; margin-top: var(--s2); font-size: var(--t-s); font-weight: 500; }
 .blur { width: 120px; height: 120px; overflow: hidden; border-radius: var(--r); background: var(--raised); }
 .blur .face { width: 100%; height: 100%; pointer-events: none; filter: blur(14px); transform: scale(1.2); }
 .clearer .face { filter: blur(6px); }

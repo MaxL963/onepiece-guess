@@ -94,6 +94,13 @@ for (const [q, chars] of [[QUOTES.op, CHARS], [QUOTES.mcu, MCU.CHARS]]) for (con
   assert(chars.some(c => c.name === n), 'quote of nobody: ' + n);
   assert(!new RegExp(`(?<!\\p{L})${n.replace(/[^\p{L}\p{N}]/gu, '.')}(?!\\p{L})`, 'iu').test(line) && !/[{}[\]<>|]| \/ /.test(line), 'quote gives the name away or has leftovers: ' + n);
 }
+{ // Thai quotes: all of One Piece and the well-known MCU, same hidden names, nothing left from lines that are gone
+  const TH = require('./quotes-th.js'), names = s => (s.match(/____/g) || []).length;
+  const lines = new Set(Object.values(QUOTES).flatMap(q => Object.values(q).flat()));
+  const must = [...Object.values(QUOTES.op), ...MCU.CHARS.filter(c => c.known).map(c => QUOTES.mcu[c.name])].flat();
+  assert.deepEqual(must.filter(l => !TH[l]), [], 'needs Thai in quotes-th.js');
+  assert.deepEqual(Object.keys(TH).filter(l => !lines.has(l) || names(l) !== names(TH[l])), [], 'Thai of an old line, or it shows a hidden name');
+}
 assert.equal(QUOTES.op['Donquixote Rosinante'][0].slice(0, 5), 'Walk,');
 assert(CHARS.filter(c => c.known).length === 100 && MCU.CHARS.filter(c => c.known).length === 100);
 
@@ -129,7 +136,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
+for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

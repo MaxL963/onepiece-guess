@@ -89,7 +89,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Hides the character's own names, so the line does not give them away.
 function hide(text, c) {
   const full = [c.name, ...c.aka].filter(x => x.length > 2);
-  const parts = full.flatMap(x => /\b(of|the)\b/i.test(x) ? [] : words(x)).filter(w => !COMMON.test(w));
+  const parts = [...words(c.name.split(' the ')[0]), ...full.flatMap(x => /\b(of|the)\b/i.test(x) ? [] : words(x))].filter(w => !COMMON.test(w));
   const all = [...new Set([...full, ...parts])].sort((a, b) => b.length - a.length);
   return text.replace(new RegExp(`(?<![\\p{L}])(${all.map(esc).join('|')})s?(?![\\p{L}])`, 'giu'), '____').replace(/____(?:[\s-]+____)+/g, '____');
 }

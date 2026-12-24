@@ -188,7 +188,10 @@ function drawHints() {
   $('hints').replaceChildren(...hints(guesses.length, opened, quote).map(h => {
     if (!h.open) return el('button', { className: 'btn', disabled: h.left > 0, onclick: () => openHint(h.kind) }, tr(h.name),
       el('small', { textContent: h.left ? plural(h.left, 'more guess') : tr('Open hint') }));
-    if (h.kind === 'quote') return el('blockquote', { textContent: `“${quote}”` });
+    if (h.kind === 'quote') {
+      const thai = lang === 'th' && QUOTES_TH[quote];
+      return el('blockquote', {}, `“${thai || quote}”`, ...(thai ? [el('small', { lang: 'en', textContent: quote })] : []));
+    }
     const pic = face(answer, 160, 'eager');
     pic.alt = tr('{0} of the answer', tr(h.name));
     return el('div', { className: 'blur ' + h.kind }, pic);
