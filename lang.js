@@ -51,7 +51,7 @@ const TH = {
   // friends
   Friends: 'เพื่อน', 'Play with friends': 'เล่นกับเพื่อน', 'Create or join a room': 'สร้างหรือเข้าห้อง', 'Up to 8 players': 'สูงสุด 8 คน', Players: 'ผู้เล่น',
   'Make a room, send the link, and play the same round at the same time.': 'สร้างห้อง ส่งลิงก์ให้เพื่อน แล้วเล่นรอบเดียวกันพร้อมกัน',
-  'Your name': 'ชื่อของคุณ', 'Room code': 'รหัสห้อง', 'Join a room': 'เข้าห้อง', Join: 'เข้าห้อง', 'Create a room': 'สร้างห้อง', Level: 'ระดับ',
+  'Your name': 'ชื่อของคุณ', 'Room code': 'รหัสห้อง', 'Did a friend send you four letters? Type them here.': 'เพื่อนส่งรหัส 4 ตัวอักษรมาให้? พิมพ์ตรงนี้เลย', 'Join a room': 'เข้าห้อง', Join: 'เข้าห้อง', 'Create a room': 'สร้างห้อง', Level: 'ระดับ',
   'Room {0}': 'ห้อง {0}', 'Connecting...': 'กำลังเชื่อมต่อ...', 'Start the race': 'เริ่มแข่ง', 'Next round': 'รอบต่อไป', 'Copy invite link': 'คัดลอกลิงก์ชวนเพื่อน', 'Leave room': 'ออกจากห้อง',
   'Send the link to your friends, then start.': 'ส่งลิงก์ให้เพื่อน แล้วกดเริ่ม', 'Waiting for {0} to start.': 'รอ {0} กดเริ่ม', 'Connection lost. Trying again...': 'การเชื่อมต่อหลุด กำลังลองใหม่...',
   Away: 'ไม่อยู่', 'Gave up': 'ยอมแพ้', Host: 'หัวห้อง', Ready: 'พร้อม', ' (you)': ' (คุณ)', '# point': '{0} แต้ม', '# player': '{0} คน',

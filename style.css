@@ -261,21 +261,47 @@ label.opt { cursor: pointer; }
 .room > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .room p { flex: 1 1 200px; color: var(--gray); }
 .room p:empty { min-width: 0; }
-.friends .warn { color: var(--alert); }
-.friends form { padding: 0; }
-.friends h2 { margin: var(--s6) 0 var(--s3); }
-.friends .seg { width: fit-content; max-width: 100%; margin-bottom: var(--s3); }
-.friends > .lead { margin-bottom: var(--s4); }
 .field { display: block; font-weight: 600; }
 .field input { display: block; width: 100%; max-width: 320px; height: 52px; margin: var(--s1) 0 var(--s3); padding: 0 var(--s4); font-size: 1.15rem; font-weight: 600; background: var(--white); color: var(--ink); border: 0; border-radius: var(--r); }
-#fCode { text-transform: uppercase; letter-spacing: .2em; }
 
-.modes { display: grid; gap: var(--s2); margin: 0 0 var(--s3); padding: 0; border: 0; }
-.modes label { padding: var(--s3) var(--s4); background: var(--ocean); border-radius: var(--r); cursor: pointer; }
-.modes label:has(:checked) { box-shadow: inset 6px 0 0 var(--cyan); background: var(--raised); }
-.modes label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
-.modes b, .modes small { display: block; }
-.modes small { color: var(--gray); font-size: var(--t-s); }
+/* Friends page: the home scene as a banner, picture cards to make a room, a paper ticket to join one */
+.friends .hero { min-height: 372px; }
+.friends .menu { padding-block: var(--s5); }
+.friends .menu h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+.friends .menu .lead { margin: var(--s3) 0 var(--s4); font-size: var(--t-m); text-wrap: balance; }
+.friends .warn:not(:empty) { width: fit-content; margin-bottom: var(--s3); padding: var(--s2) var(--s3); background: var(--navy); color: var(--alert); font-weight: 600; border-radius: var(--r); }
+.rooms { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--s5); max-width: var(--wide); margin: auto; padding: var(--s5) var(--s5) var(--s6); }
+.rooms h2 { font: 400 1.5rem/1.2 var(--display); }
+#fCreate { display: grid; gap: var(--s5); padding: var(--s5); background: var(--ocean); border-radius: var(--r); }
+#fCreate > .btn { min-height: 60px; font: 400 1.3rem/1.2 var(--display); }
+.pick { display: grid; gap: var(--s2) var(--s3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.two { grid-template-columns: 1fr 1fr; } .three { grid-template-columns: repeat(3, 1fr); }
+.pick legend { margin-bottom: var(--s2); padding: 0; font-weight: 600; color: var(--gray); }
+.pick label { position: relative; display: flex; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s3) var(--s4); overflow: hidden; background: var(--navy); border-radius: var(--r); cursor: pointer; transition: background var(--fast); }
+.pick label:hover { background: var(--raised); }
+.pick label:has(:checked) { background: var(--raised); box-shadow: inset 0 0 0 3px var(--cyan); }
+.pick label:has(:checked)::after { content: "✓"; position: absolute; top: 0; right: 0; width: 28px; font-weight: 700; text-align: center; background: var(--cyan); color: var(--navy); border-radius: 0 0 0 var(--r); }
+.pick label:has(:focus-visible) { outline: 3px solid var(--gold); outline-offset: 2px; }
+.pick b, .pick small { display: block; }
+.pick b { font-size: 1.12rem; }
+.pick small { color: var(--gray); font-size: var(--t-s); line-height: 1.35; }
+.pick svg { flex: none; width: 52px; height: 52px; fill: none; stroke: var(--cyan); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pick :checked + svg { stroke: var(--gold); }
+#fGames label { flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+#fGames b { padding: var(--s2) var(--s4); font: 400 1.15rem/1.4 var(--display); }
+#fGames label:has(:checked)::after { top: auto; bottom: 0; border-radius: var(--r) 0 0 0; } /* clear of the faces */
+.cover { display: flex; height: 132px; }
+.cover .face { flex: 1; width: 0; height: 100%; border-radius: 0; }
+#fGames label:has(:checked)::before { content: ""; position: absolute; inset: 0; z-index: 1; box-shadow: inset 0 0 0 3px var(--cyan); border-radius: var(--r); } /* the ring, above the pictures */
+.side { display: grid; gap: var(--s4); max-width: 420px; }
+#fJoin { padding: var(--s5); background: var(--sand); color: var(--ink); clip-path: polygon(0 0, 34% 5px, 100% 0, calc(100% - 4px) 47%, 100% 100%, 61% calc(100% - 5px), 0 100%, 4px 60%); }
+#fJoin p:first-of-type { margin: var(--s2) 0 var(--s4); color: var(--ink-soft); }
+#fJoin .btn { width: 100%; min-height: 52px; background: var(--navy); color: var(--white); }
+#fJoin .btn:hover { background: var(--raised); }
+#fJoin :focus-visible { outline-color: var(--navy); }
+#fCode { max-width: none; height: 76px; padding: 0 0 0 .3em; text-align: center; text-transform: uppercase; letter-spacing: .3em; font: 400 2.1rem/1 var(--display); }
+.side .levels button { background: var(--ocean); }
+.side .levels button:hover { background: var(--raised); }
 
 /* One-minute mode */
 .timed { display: block; }
@@ -407,6 +433,10 @@ footer p { max-width: 80ch; }
   .cols { font-size: .84rem; }
 }
 
+/* Six menu items and the language switch: no room for icons between phone and desktop */
+@media (min-width: 761px) and (max-width: 1040px) { .nav nav a { padding: 0 var(--s3); } .nav nav svg { display: none; } }
+@media (max-width: 1040px) { .rooms { grid-template-columns: minmax(0, 1fr); } .side { max-width: none; } }
+
 /* The MCU's eleven clues: two labelled rows beside the portrait (phones already wrap) */
 @media (min-width: 761px) {
   [data-game=mcu] .cols { display: none; }
@@ -440,6 +470,17 @@ footer p { max-width: 80ch; }
   .scene { height: 290px; }
   .menu { padding-block: 0 var(--s5); }
   .menu > * { max-width: none; }
+  .friends .hero { min-height: 0; padding-top: 148px; }
+  .friends .scene { height: 220px; }
+  .friends .menu { padding-block: 0 var(--s2); }
+  .field input { max-width: none; }
+  .rooms { padding: var(--s3) var(--s4) var(--s5); }
+  #fCreate { padding: var(--s4); }
+  #fModes { grid-template-columns: 1fr; }
+  .cover { height: 92px; }
+  .three { gap: var(--s2); } .three label { justify-content: center; padding: var(--s2) var(--s1); text-align: center; }
+  .three b { font-size: var(--t-s); } .three small { font-size: var(--t-xs); }
+  .three label:has(:checked)::after { width: 16px; font-size: .7rem; line-height: 15px; }
   .menu h1 { font-size: clamp(2.3rem, 12vw, 3.4rem); text-shadow: 0 0 18px var(--navy); }
   .menu .lead { margin: var(--s3) 0 var(--s4); font-size: var(--t-m); }
   .trail, .cars { display: none; }

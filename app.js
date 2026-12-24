@@ -8,7 +8,7 @@ if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof QUOTES 
 // Everything that differs between games. To add one: build its data file, give it clues in game.js, and list it here.
 const GAMES = {
   op: {
-    name: 'One Piece', tagline: tr("Who's that pirate?"), chars: CHARS, steps: ARCS, pins: PINS, clues: CLUES.op,
+    name: 'One Piece', cover: ['Monkey D. Luffy', 'Roronoa Zoro', 'Nami'], tagline: tr("Who's that pirate?"), chars: CHARS, steps: ARCS, pins: PINS, clues: CLUES.op,
     store: 'wtp-', first: 0, // storage prefix, and the day number of daily #1
     poster: [tr('Wanted'), tr('Name unknown')], stats: tr('Your voyage'), step: 'arc', debut: tr('First appears: '),
     legend: [tr('Female'), tr('Mythical Zoan'), tr('East Blue'), 174 + tr(' cm'), '3B'],
@@ -16,7 +16,7 @@ const GAMES = {
     owner: 'Eiichiro Oda, Shueisha or Toei', wiki: ['One Piece Wiki', 'https://onepiece.fandom.com'],
   },
   mcu: {
-    name: 'MCU', tagline: tr("Who's behind the mask?"), chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
+    name: 'MCU', cover: ['Iron Man', 'Spider-Man', 'Scarlet Witch'], tagline: tr("Who's behind the mask?"), chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
     store: 'wtp-mcu-', first: 357, // December 24, 2026
     poster: [tr('Case file'), tr('Identity unknown')], stats: tr('Your record'), step: 'title', debut: tr('First seen: '),
     legend: [tr('Female'), tr('Asgardian') + ', ' + tr('Human'), 'Earth-616', 'Endgame', 'Thor'],
@@ -355,7 +355,12 @@ $('roomLink').onclick = async e => {
 $('roomLeave').onclick = () => location.hash = link('friends');
 room.onchange = syncRoom;
 room.onclosed = () => { location.hash = link('friends'); roomProblem('missing'); };
-const roomProblem = why => $('fStatus').textContent = why === 'missing' ? tr('That room does not exist or has closed.') : why === 'full' ? tr('That room is full.') : why === 'taken' ? tr('Someone already uses that name. Pick another one.') : tr("That didn't work. Check your connection and try again.");
+const roomProblem = why => {
+  const box = $(why === 'missing' || why === 'full' ? 'fCode' : 'fName'); // the message goes under the field it is about
+  box.parentElement.after($('fStatus'));
+  if (why === 'taken' || why === 'letters') box.focus();
+  $('fStatus').textContent = why === 'letters' ? tr("Names can't contain . $ # [ ] or /") : why === 'missing' ? tr('That room does not exist or has closed.') : why === 'full' ? tr('That room is full.') : why === 'taken' ? tr('Someone already uses that name. Pick another one.') : tr("That didn't work. Check your connection and try again.");
+};
 
 async function drawFriends(code = address()[2]) {
   const who = me();
@@ -379,16 +384,22 @@ async function drawFriends(code = address()[2]) {
   $('fCode').value = code || '';
   $('fCreate').hidden = !!code && !who.name; // invited: only the name is missing
   $('fName').setAttribute('form', $('fCreate').hidden ? 'fJoin' : 'fCreate');
-  const pick = (name, now, list) => list.map(([value, text]) => el('label', {}, el('input', { type: 'radio', className: 'sr', name, value, checked: value === now }), text));
-  for (const [box, ...args] of [['fGames', 'fGame', gameId, Object.entries(GAMES).map(([k, g]) => [k, g.name])], ['fLevels', 'fLevel', level(), Object.entries(LEVELS).map(([k, l]) => [k, l.name])]])
-    $(box).replaceChildren($(box).firstElementChild, ...pick(...args));
+  const now = $('fLevels').querySelector(':checked')?.value || level();
+  const pick = (box, name, now, list, onchange) => $(box).replaceChildren($(box).firstElementChild, ...list.map(([value, ...kids]) => el('label', {}, el('input', { type: 'radio', className: 'sr', name, value, checked: value === now, onchange }), ...kids)));
+  if (!$('fGames').querySelector('label')) pick('fGames', 'fGame', gameId, Object.entries(GAMES).map(([k, g]) => [k, el('span', { className: 'cover' }, ...g.cover.map(n => face(g.chars.find(c => c.name === n), 160, 'eager'))), el('b', { textContent: g.name })]), e => {
+    const y = scrollY; // the whole page changes to that game, but stays where it is
+    history.replaceState(null, '', e.target.value === 'op' ? '#friends' : `#${e.target.value}/friends`);
+    route(); scrollTo(0, y);
+  });
+  $('fGames').querySelector(`[value=${gameId}]`).checked = true;
+  pick('fLevels', 'fLevel', now, Object.entries(LEVELS).map(([k, l]) => [k, el('span', {}, el('b', { textContent: l.name }), el('small', { textContent: tr('{0} characters', inLevel(k).length) }))]));
 }
 const roomHash = (game, code) => (game === 'op' ? '#friends/' : `#${game}/friends/`) + code;
 const myName = async () => {
   const name = $('fName').value.normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim();
   $('fName').value = name;
   if (!$('fName').reportValidity()) return '';
-  if (/[.$#[\]/]/.test(name)) { $('fStatus').textContent = tr('Names can\'t contain . $ # [ ] or /'); return ''; }
+  if (/[.$#[\]/]/.test(name)) { roomProblem('letters'); return ''; }
   const who = { ...me(), name };
   try { await room.claim(who); } catch (e) { roomProblem(e.message); return ''; }
   store.set('me', who);
@@ -408,7 +419,7 @@ $('fCreate').onsubmit = async e => {
   b.disabled = false;
 };
 $('hFriends').onclick = () => location.hash = link('friends');
-$('hLeaders').onclick = () => location.hash = link('leaders');
+$('hLeaders').onclick = $('fLeaders').onclick = () => location.hash = link('leaders');
 
 // ---------- one-minute mode: the same pictures in the same order for everyone, on the server's clock ----------
 function startMinute() {
@@ -642,7 +653,11 @@ function address() {
   return [id, PAGES[p] ? p : 'home', /^[A-Z]{4}$/i.test(code) ? code.toUpperCase() : ''];
 }
 const page = () => address()[1];
-const showView = view => document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
+const showView = view => {
+  const hero = view === 'home' ? $('hHero') : view === 'friends' ? $('fHero') : null; // both pages share one scene
+  if (hero && !hero.querySelector('.scene')) { morph.stop(); hero.prepend(...document.querySelectorAll('.scene')); }
+  document.querySelectorAll('[data-view]').forEach(v => v.hidden = v.dataset.view !== view);
+};
 let shownDay;
 function route() {
   const [id, name, code] = address(), [view, draw] = PAGES[name];
@@ -660,7 +675,7 @@ function route() {
 
 // ---------- switching games ----------
 function setGame(id) {
-  const swap = gameId && address()[1] === 'home' && !document.querySelector('[data-view=home]').hidden && !document.documentElement.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const swap = gameId && ['home', 'friends'].includes(page()) && !document.querySelector(`[data-view=${page()}]`).hidden && !document.documentElement.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   morph.stop();
   gameId = id; G = GAMES[id];
   byName = new Map(G.chars.map(c => [c.name, c]));

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a2238">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=877ae2df">
+<link rel="stylesheet" href="style.css?v=e47913b2">
 </head>
 <body>
 <svg hidden>
@@ -18,6 +18,8 @@
   <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500M15.500 4.800a3.500 3.500 0 010 6.400M18 14.300c2.200.9 3.500 3 3.500 5.700"/></symbol>
   <symbol id="i-logbook" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 8h6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-race" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9.500 9a2.500 2.500 0 113.700 2.200c-.8.5-1.200 1-1.200 1.800M12 16.200v.1M8 18.800h8"/></symbol>
+  <symbol id="i-minute" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.500"/><path d="M12 14V9.500M9.500 2.500h5M12 2.500v4M18 7l1.500 1.500"/></symbol>
 </svg>
 
 <a class="skip" href="#main" id="skip">Skip to content</a>
@@ -45,7 +47,7 @@
 
   <!-- Home: the main menu -->
   <section data-view="home" hidden>
-    <div class="hero">
+    <div class="hero" id="hHero">
       <svg class="scene" data-game="op" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
         <defs>
           <pattern id="w1" width="96" height="260" patternUnits="userSpaceOnUse" y="500"><path fill="#145078" d="M0 18q24-34 48 0t48 0v242H0z"/><path fill="none" stroke="#2f7ba6" stroke-width="3" d="M-48 18q24 34 48 0t48 0t48 0t48 0"/></pattern>
@@ -169,26 +171,36 @@
   </section>
 
   <!-- Friends: make or join a room. The race itself uses the play view -->
-  <section data-view="friends" class="page narrow friends" hidden>
-    <h1>Play with friends</h1>
-    <p class="lead">Make a room, send the link, and play the same round at the same time.</p>
-    <p id="fStatus" class="warn" role="alert"></p>
-    <label class="field">Your name<input id="fName" type="text" maxlength="16" autocomplete="nickname" required></label>
-    <form id="fCreate">
-      <h2>Create a room</h2>
-      <fieldset class="modes" id="fModes"><legend class="sr">Game mode</legend>
-        <label><input type="radio" class="sr" name="fMode" value="race" checked><b>First to find</b><small>One mystery character with clues. The first to name it wins.</small></label>
-        <label><input type="radio" class="sr" name="fMode" value="minute"><b>One minute</b><small>Name the characters in the pictures. The most names in 60 seconds wins.</small></label>
-      </fieldset>
-      <fieldset class="seg" id="fGames"><legend class="sr">Choose a game</legend></fieldset>
-      <fieldset class="seg" id="fLevels"><legend class="sr">Level</legend></fieldset>
-      <button class="btn gold">Create a room</button>
-    </form>
-    <form id="fJoin">
-      <h2>Join a room</h2>
-      <label class="field">Room code<input id="fCode" type="text" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
-      <button class="btn gold">Join</button>
-    </form>
+  <section data-view="friends" class="friends" hidden>
+    <div class="hero" id="fHero"><!-- app.js moves the home scene in here -->
+      <div class="menu">
+        <h1>Play with friends</h1>
+        <p class="lead">Make a room, send the link, and play the same round at the same time.</p>
+        <label class="field">Your name<input id="fName" type="text" maxlength="16" autocomplete="nickname" aria-describedby="fStatus" required></label>
+        <p id="fStatus" class="warn" role="alert"></p>
+      </div>
+    </div>
+    <div class="rooms">
+      <form id="fCreate">
+        <h2>Create a room</h2>
+        <fieldset class="pick two" id="fModes"><legend>Game mode</legend>
+          <label><input type="radio" class="sr" name="fMode" value="race" checked><svg aria-hidden="true"><use href="#i-race"/></svg><span><b>First to find</b><small>One mystery character with clues. The first to name it wins.</small></span></label>
+          <label><input type="radio" class="sr" name="fMode" value="minute"><svg aria-hidden="true"><use href="#i-minute"/></svg><span><b>One minute</b><small>Name the characters in the pictures. The most names in 60 seconds wins.</small></span></label>
+        </fieldset>
+        <fieldset class="pick two" id="fGames"><legend>Choose a game</legend></fieldset>
+        <fieldset class="pick three" id="fLevels"><legend>Level</legend></fieldset>
+        <button class="btn gold">Create a room</button>
+      </form>
+      <div class="side">
+        <form id="fJoin">
+          <h2>Join a room</h2>
+          <p>Did a friend send you four letters? Type them here.</p>
+          <label class="field">Room code<input id="fCode" type="text" maxlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="fStatus" required></label>
+          <button class="btn">Join</button>
+        </form>
+        <div class="levels"><button id="fLeaders"><b>Global leaderboard</b></button></div>
+      </div>
+    </div>
   </section>
 
   <!-- Leaderboard: rounds played in rooms, by everyone -->
@@ -227,7 +239,7 @@
   </form>
 </dialog>
 
-<script src="lang.js?v=9946724e"></script>
+<script src="lang.js?v=e232d846"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
@@ -235,6 +247,6 @@
 <script src="game.js?v=3b961905"></script>
 <script src="morph.js?v=56bdbf85"></script>
 <script src="room.js?v=ee46f309"></script>
-<script src="app.js?v=fd27ec2f"></script>
+<script src="app.js?v=a165d902"></script>
 </body>
 </html>
