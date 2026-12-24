@@ -4,7 +4,7 @@ const TH = {
   // page
   'Skip to content': 'ข้ามไปยังเนื้อหา', 'MaxDle home': 'หน้าแรก MaxDle', Main: 'เมนูหลัก', 'Choose a game': 'เลือกเกม',
   Home: 'หน้าแรก', Daily: 'รายวัน', Practice: 'ฝึกเล่น', Logbook: 'บันทึก', Settings: 'ตั้งค่า',
-  "The character list didn't load. Check your connection and reload the page.": 'โหลดรายชื่อตัวละครไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่',
+  "The game didn't load. Check your connection and reload the page.": 'โหลดเกมไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่',
   'Name the mystery character. Every guess gives you a row of clues.': 'ทายตัวละครปริศนา ทุกครั้งที่ทายจะได้คำใบ้เพิ่มหนึ่งแถว',
   'Endless practice': 'ฝึกเล่นไม่จำกัด', 'Reading the clues': 'วิธีอ่านคำใบ้', 'Practice level': 'ระดับการฝึก', 'Give up': 'ยอมแพ้',
   'Guess a character': 'ทายตัวละคร', 'Type a name or pick from the list': 'พิมพ์ชื่อภาษาอังกฤษ', Guess: 'ทาย', Characters: 'ตัวละคร',

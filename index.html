@@ -43,7 +43,7 @@
 
 <main id="main" tabindex="-1">
   <noscript><p class="page">MaxDle needs JavaScript to run. Turn it on and reload the page.</p></noscript>
-  <p class="page" id="broken" hidden>The character list didn't load. Check your connection and reload the page.</p>
+  <p class="page" id="broken" hidden>The game didn't load. Check your connection and reload the page.</p>
 
   <!-- Home: the main menu -->
   <section data-view="home" hidden>
@@ -239,7 +239,18 @@
   </form>
 </dialog>
 
-<script src="lang.js?v=e232d846"></script>
+<script>
+// Right after an update a browser can mix an old saved page with new scripts, which stops everything. Fetch it all again, once.
+addEventListener('error', async e => {
+  if (e.target !== window && e.target.tagName !== 'SCRIPT' || document.querySelector('[data-view]:not([hidden])')) return; // a picture, or the page is already up
+  const last = +sessionStorage.fresh || 0;
+  if (Date.now() - last < 60e3) return document.getElementById('broken').hidden = false;
+  sessionStorage.fresh = Date.now();
+  try { await Promise.all([location.pathname, ...[...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(x => x.src || x.href)].map(u => fetch(u, { cache: 'reload' }))); } catch {}
+  location.reload();
+}, true);
+</script>
+<script src="lang.js?v=14378f8a"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
@@ -247,6 +258,6 @@
 <script src="game.js?v=3b961905"></script>
 <script src="morph.js?v=56bdbf85"></script>
 <script src="room.js?v=ee46f309"></script>
-<script src="app.js?v=a165d902"></script>
+<script src="app.js?v=a4852e7d"></script>
 </body>
 </html>

@@ -739,4 +739,5 @@ setInterval(() => {
 }, 15000);
 applyPrefs();
 route();
+$('broken').hidden = true;
 (window.requestIdleCallback || setTimeout)(() => morph.warm(...document.querySelectorAll('.scene'))); // so the first switch of games starts at once
