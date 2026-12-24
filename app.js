@@ -1,8 +1,8 @@
 // MaxDle interface. Rules live in game.js, characters in data.js (One Piece) and mcu.js.
 const $ = id => document.getElementById(id);
-if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof compare === 'undefined') {
+if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined') {
   $('broken').hidden = false;
-  throw Error('data.js, mcu.js or game.js did not load');
+  throw Error('data.js, mcu.js, game.js or morph.js did not load');
 }
 
 // Everything that differs between games. To add one: build its data file, give it clues in game.js, and list it here.
@@ -379,11 +379,15 @@ function route() {
 
 // ---------- switching games ----------
 function setGame(id) {
+  const swap = gameId && address()[1] === 'home' && !document.querySelector('[data-view=home]').hidden && !document.documentElement.classList.contains('still') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  morph.stop();
   gameId = id; G = GAMES[id];
   byName = new Map(G.chars.map(c => [c.name, c]));
   AZ = [...G.chars].sort((a, b) => a.name.localeCompare(b.name));
   document.documentElement.dataset.game = id;
-  document.querySelectorAll('.scene').forEach(s => s.style.display = s.dataset.game === id ? '' : 'none');
+  const scenes = [...document.querySelectorAll('.scene')];
+  scenes.forEach(s => s.style.display = s.dataset.game === id ? '' : 'none');
+  if (swap) morph.run(...scenes, id === 'mcu');
   document.querySelectorAll('a[data-page]').forEach(a => a.href = link(a.dataset.page));
   $('games').replaceChildren(...Object.entries(GAMES).map(([k, g]) => {
     const a = el('a', { href: k === 'op' ? '#home' : '#' + k, textContent: g.name });
@@ -438,3 +442,4 @@ setInterval(() => {
 }, 15000);
 applyPrefs();
 route();
+(window.requestIdleCallback || setTimeout)(() => morph.warm(...document.querySelectorAll('.scene'))); // so the first switch of games starts at once

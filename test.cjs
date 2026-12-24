@@ -93,7 +93,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['data.js', 'mcu.js', 'game.js', 'app.js', 'style.css']) {
+for (const f of ['data.js', 'mcu.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

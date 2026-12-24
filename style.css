@@ -35,6 +35,24 @@
   --sand: #dcdeee; --sand-lo: #aeb3d2; --ink: #17122b; --ink-soft: #484268;
   --gray: #c0b9da; --miss: #342a5e; --lift: 0 14px 34px #0a0718cc;
 }
+/* Switching games: every color blends while morph.js reshapes the scene. Declared as colors so browsers can blend them. */
+@property --navy { syntax: "<color>"; inherits: true; initial-value: #0a2238; }
+@property --ocean { syntax: "<color>"; inherits: true; initial-value: #0d3358; }
+@property --raised { syntax: "<color>"; inherits: true; initial-value: #164468; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #2c628c; }
+@property --cyan { syntax: "<color>"; inherits: true; initial-value: #62cfe3; }
+@property --gold { syntax: "<color>"; inherits: true; initial-value: #f0b93a; }
+@property --gold-hi { syntax: "<color>"; inherits: true; initial-value: #ffd15c; }
+@property --sand { syntax: "<color>"; inherits: true; initial-value: #e9d6aa; }
+@property --sand-lo { syntax: "<color>"; inherits: true; initial-value: #cdb47c; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #2b1d10; }
+@property --ink-soft { syntax: "<color>"; inherits: true; initial-value: #5c4325; }
+@property --gray { syntax: "<color>"; inherits: true; initial-value: #b3c2cf; }
+@property --miss { syntax: "<color>"; inherits: true; initial-value: #1c3f5f; }
+.swap { transition: --navy 1.5s, --ocean 1.5s, --raised 1.5s, --line 1.5s, --cyan 1.5s, --gold 1.5s, --gold-hi 1.5s, --sand 1.5s, --sand-lo 1.5s, --ink 1.5s, --ink-soft 1.5s, --gray 1.5s, --miss 1.5s; }
+.swap .menu h1 { animation: rise .8s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(.35em); } }
+
 /* Breakpoints: 760px phone / tablet, 1180px stacked / side-by-side game. */
 
 /* ---------- Base ---------- */
