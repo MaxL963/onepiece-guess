@@ -49,6 +49,8 @@ const facts = (gs, a) => Object.fromEntries(deduce(gs.map(get), get(a), OP).map(
 assert.deepEqual(facts([], 'Nami').Gender, '');
 assert.equal(facts(['Roronoa Zoro'], 'Nami').Height, 'Under 181 cm');
 assert.equal(facts(['Roronoa Zoro', 'Tony Tony Chopper'], 'Nami').Height, '90 to 181 cm');
+assert(!JSON.stringify(deduce(['Buggy', 'Yamato'].map(get), get('Monkey D. Luffy'), OP)).includes('undefined'));
+assert.match(compare(MCU.CHARS[0], MCU.CHARS[0], { clues: CLUES.mcu, steps: MCU.TITLES }).at(-1).value, / \+\d+ more$/);
 assert.equal(facts(['Shanks'], 'Buggy').Affiliation, 'Tied to Red Hair Pirates');
 const sorted = s => s.split(', ').sort().join(); // "American, Pakistani" is the same fact either way round
 const honest = (chars, game) => {
@@ -88,12 +90,27 @@ const kinds = (n, opened, quote) => hints(n, opened, quote).map(h => h.kind + (h
 assert.equal(kinds(0, [], 'x'), 'blurry4 quote7 clearer10');
 assert.equal(kinds(7, ['blurry'], 'x'), 'blurry! quote0 clearer3');
 assert.equal(kinds(12, ['blurry', 'clearer'], undefined), 'clearer!');
-for (const [q, chars] of [[QUOTES.op, CHARS], [QUOTES.mcu, MCU.CHARS]]) for (const [n, line] of Object.entries(q)) {
+for (const [q, chars] of [[QUOTES.op, CHARS], [QUOTES.mcu, MCU.CHARS]]) for (const [n, lines] of Object.entries(q)) for (const line of lines) {
   assert(chars.some(c => c.name === n), 'quote of nobody: ' + n);
-  assert(!line.toLowerCase().includes(n.toLowerCase()) && !/[{}[\]<>|]| \/ /.test(line), 'quote gives the name away or has leftovers: ' + n);
+  assert(!new RegExp(`(?<!\\p{L})${n.replace(/[^\p{L}\p{N}]/gu, '.')}(?!\\p{L})`, 'iu').test(line) && !/[{}[\]<>|]| \/ /.test(line), 'quote gives the name away or has leftovers: ' + n);
 }
-assert.equal(QUOTES.op['Donquixote Rosinante'].slice(0, 5), 'Walk,');
+assert.equal(QUOTES.op['Donquixote Rosinante'][0].slice(0, 5), 'Walk,');
 assert(CHARS.filter(c => c.known).length === 100 && MCU.CHARS.filter(c => c.known).length === 100);
+
+// Thai: every text the page and the code use has a translation, with the same blanks to fill in
+{
+  const { readFileSync } = require('node:fs'), { TH } = require('./lang.js');
+  const app = readFileSync('app.js', 'utf8'), game = readFileSync('game.js', 'utf8'), html = readFileSync('index.html', 'utf8').replace(/<!--[\s\S]*?-->|<(svg|noscript|script|title)\b[\s\S]*?<\/\1>/g, '');
+  const used = [...(app + game).matchAll(/\b(?:tr|T|both)\((?:'([^']+)'|"([^"]+)")[,)]/g)].map(m => m[1] || m[2]);
+  assert(used.length > 90);
+  used.push(...[...app.matchAll(/plural\([^()]*(?:\([^()]*\))?[^()]*, '([\w ]+)'\)/g)].map(m => '# ' + m[1]), '# possible arc', '# possible title', 'could be any arc', 'could be any title', 'Arc found', 'Title found', 'Home', 'Daily', 'Practice', 'Logbook', 'Settings');
+  used.push(...[...html.slice(html.indexOf('<body>')).matchAll(/>([^<>]+)</g)].map(m => m[1].trim()).filter(x => x && !/^(MaxDle|TH|EN)$/.test(x)), ...[...html.matchAll(/(?:aria-label|placeholder)="([^"]+)"/g)].map(m => m[1]));
+  used.push(...Object.values(CLUES).flat().flatMap(c => [c.label, c.near]).filter(Boolean), ...hints(0, [], 'x').map(h => h.name));
+  used.push(...CHARS.flatMap(c => [c.gender, ...c.fruit, ...c.haki]), ...MCU.CHARS.flatMap(c => [c.gender, c.status, c.side, ...c.powers, ...c.weapons]));
+  assert.deepEqual([...new Set(used)].filter(x => !TH[x]), [], 'needs Thai in lang.js');
+  const blanks = s => (s.match(/\{\d\}/g) || []).sort().join();
+  for (const [en, th] of Object.entries(TH)) assert(en[0] === '#' ? blanks(th) === '{0}' : blanks(en) === blanks(th), 'blanks differ: ' + en);
+}
 
 // daily: stable, and no repeat within one full cycle
 const n = CHARS.filter(c => c.known).length;
@@ -112,7 +129,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['data.js', 'mcu.js', 'quotes.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
+for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

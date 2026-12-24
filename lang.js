@@ -1,0 +1,95 @@
+// Interface languages. The English text is the key; anything missing here simply stays English,
+// which is on purpose for names, crews, places, arcs, films and quotes. {0}, {1} are filled in by tr().
+const TH = {
+  // page
+  'Skip to content': 'ข้ามไปยังเนื้อหา', 'MaxDle home': 'หน้าแรก MaxDle', Main: 'เมนูหลัก', 'Choose a game': 'เลือกเกม',
+  Home: 'หน้าแรก', Daily: 'รายวัน', Practice: 'ฝึกเล่น', Logbook: 'บันทึก', Settings: 'ตั้งค่า',
+  "The character list didn't load. Check your connection and reload the page.": 'โหลดรายชื่อตัวละครไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วโหลดหน้านี้ใหม่',
+  'Name the mystery character. Every guess gives you a row of clues.': 'ทายตัวละครปริศนา ทุกครั้งที่ทายจะได้คำใบ้เพิ่มหนึ่งแถว',
+  'Endless practice': 'ฝึกเล่นไม่จำกัด', 'Reading the clues': 'วิธีอ่านคำใบ้', 'Practice level': 'ระดับการฝึก', 'Give up': 'ยอมแพ้',
+  'Guess a character': 'ทายตัวละคร', 'Type a name or pick from the list': 'พิมพ์ชื่อภาษาอังกฤษ', Guess: 'ทาย', Characters: 'ตัวละคร',
+  Hints: 'คำใบ้พิเศษ', 'What you know so far': 'สิ่งที่รู้แล้ว', 'First appearance': 'ปรากฏตัวครั้งแรก', 'Your guesses, newest first': 'ที่ทายไปแล้ว ล่าสุดอยู่บนสุด',
+  'Your guesses land here. Start with anyone you know well: a wrong guess still narrows things down.': 'ตัวละครที่ทายจะแสดงตรงนี้ เริ่มจากตัวที่รู้จักดีก่อนได้เลย ทายผิดก็ยังช่วยตัดตัวเลือก',
+  'Your own results, saved in this browser.': 'ผลการเล่นของคุณ บันทึกไว้ในเบราว์เซอร์นี้',
+  Animations: 'ภาพเคลื่อนไหว', 'Tile flips, reveals and the moving scenery.': 'การพลิกช่อง การเฉลย และฉากที่เคลื่อนไหว',
+  'Clue summary': 'สรุปคำใบ้', 'The wanted poster or case file that sums up what your guesses prove. Turn it off for a harder game.': 'ใบประกาศจับหรือแฟ้มคดีที่สรุปสิ่งที่รู้จากการทาย ปิดได้ถ้าอยากให้ยากขึ้น',
+  'Saved progress': 'ข้อมูลที่บันทึกไว้', 'Deletes your rounds, streaks and logbooks for every game from this browser.': 'ลบรอบที่เล่น สถิติต่อเนื่อง และบันทึกของทุกเกมออกจากเบราว์เซอร์นี้',
+  'Delete progress': 'ลบข้อมูล', Deleted: 'ลบแล้ว', Cancel: 'ยกเลิก',
+
+  // games and levels
+  "Who's that pirate?": 'โจรสลัดคนนี้คือใคร?', "Who's behind the mask?": 'ใครอยู่หลังหน้ากาก?', Wanted: 'ประกาศจับ', 'Name unknown': 'ไม่ทราบชื่อ', 'Case file': 'แฟ้มคดี', 'Identity unknown': 'ไม่ทราบตัวตน',
+  'Your voyage': 'การเดินทางของคุณ', 'Your record': 'สถิติของคุณ', 'First appears: ': 'ปรากฏตัวครั้งแรก: ', 'First seen: ': 'ปรากฏตัวครั้งแรก: ',
+  'Spoilers: clues use the latest manga chapters.': 'มีสปอยล์: คำใบ้อ้างอิงจากมังงะตอนล่าสุด',
+  'Spoilers: covers films and shows up to VisionQuest, but not Avengers: Doomsday, so Status is from before that film.': 'มีสปอยล์: รวมหนังและซีรีส์ถึง VisionQuest แต่ไม่รวม Avengers: Doomsday สถานะจึงเป็นของก่อนหนังเรื่องนั้น',
+  'MaxDle is a fan project, not affiliated with {0}. Character data and images from the ': 'MaxDle เป็นผลงานของแฟน ไม่เกี่ยวข้องกับ {0} ข้อมูลและภาพตัวละครจาก ', ' (text CC BY-SA).': ' (ข้อความ CC BY-SA)', 'Quotes also from {0}.': 'คำพูดบางส่วนจาก {0}',
+  'Well-known': 'ตัวดัง', 'The famous faces': 'ตัวละครที่ใครก็รู้จัก', 'Deep cuts': 'แฟนตัวจริง', 'For regular readers': 'สำหรับคนที่ติดตามประจำ', Everyone: 'ทุกตัว', Brutal: 'โหดมาก', '{0} characters': '{0} ตัวละคร',
+
+  // counting
+  '# guess': '{0} ครั้ง', '# more guess': 'ทายอีก {0} ครั้ง', '# hint': 'ใช้คำใบ้พิเศษ {0} อัน', '# possible arc': 'เป็นไปได้ {0} ภาค', '# possible title': 'เป็นไปได้ {0} เรื่อง', '# round': '{0} รอบ',
+  '{0} h {1} min': '{0} ชม. {1} นาที', '{0} min': '{0} นาที',
+
+  // round
+  match: 'ตรง', 'partly right': 'ตรงบางส่วน', wrong: 'ผิด', 'answer is higher or later': 'คำตอบมากกว่าหรือมาทีหลัง', 'answer is lower or earlier': 'คำตอบน้อยกว่าหรือมาก่อน',
+  'Match. The answer has this too.': 'ตรง คำตอบก็เป็นแบบนี้', 'Partly right: related, or some of it matches.': 'ตรงบางส่วน หรือมีความเกี่ยวข้องกัน', 'Wrong. Cross it off.': 'ผิด ตัดทิ้งได้เลย',
+  'The answer is higher, or comes later.': 'คำตอบมากกว่า หรือมาทีหลัง', 'The answer is lower, or comes earlier.': 'คำตอบน้อยกว่า หรือมาก่อน',
+  'A new day started, so here is a new character.': 'ขึ้นวันใหม่แล้ว นี่คือตัวละครใหม่', "Every clue matches, but it isn't {0}. Someone very similar!": 'คำใบ้ตรงหมด แต่ไม่ใช่ {0} เป็นตัวที่คล้ายกันมาก!',
+  'Leave this round?': 'ออกจากรอบนี้ไหม?', 'You have {0} in your current practice round. Starting another level drops it.': 'รอบฝึกนี้ทายไปแล้ว {0} ถ้าเริ่มระดับอื่น รอบนี้จะหายไป', 'Start new round': 'เริ่มรอบใหม่',
+  '{0} daily #{1}': '{0} รายวัน #{1}', '{0} practice': 'ฝึกเล่น {0}', 'daily #{0}': 'รายวัน #{0}', practice: 'ฝึกเล่น',
+  'Round finished.': 'จบรอบแล้ว', '{0} so far. No limit.': 'ทายไปแล้ว {0} ไม่จำกัดจำนวน', 'Guess as many times as you like.': 'ทายได้ไม่จำกัดจำนวนครั้ง',
+  'Your guess': 'ที่ทาย', 'could be any arc': 'เป็นได้ทุกภาค', 'could be any title': 'เป็นได้ทุกเรื่อง', '{0} to {1}': '{0} ถึง {1}', 'Arc found': 'เจอภาคแล้ว', 'Title found': 'เจอเรื่องแล้ว',
+  'Blurry picture': 'ภาพเบลอ', Quote: 'คำพูด', 'Clearer picture': 'ภาพชัดขึ้น', 'Open hint': 'เปิดคำใบ้', '{0} of the answer': '{0}ของคำตอบ',
+  'Found in {0}': 'ทายถูกใน {0}', 'It was {0}': 'คำตอบคือ {0}', 'Streak {0}, best {1}. Next character in ': 'ต่อเนื่อง {0} วัน สูงสุด {1} วัน ตัวละครถัดไปในอีก ',
+  '{0} is in your logbook.': 'เพิ่ม {0} ลงในบันทึกแล้ว', 'The trail went cold. Try another one.': 'ตามรอยไม่สำเร็จ ลองตัวใหม่ดูนะ',
+  'Next steps': 'ทำอะไรต่อ', 'Play practice': 'ไปฝึกเล่น', 'Next character': 'ตัวละครถัดไป', 'Copy result': 'คัดลอกผล', Copied: 'คัดลอกแล้ว', 'Copy your result:': 'คัดลอกผลของคุณ:', 'gave up': 'ยอมแพ้',
+  'You already guessed {0}.': 'ทาย {0} ไปแล้ว', 'No character matches "{0}". Try a first name, last name or nickname.': 'ไม่พบ "{0}" ลองพิมพ์ชื่อ นามสกุล หรือฉายาเป็นภาษาอังกฤษ',
+  'Type a name or pick someone from the list first.': 'พิมพ์ชื่อหรือเลือกจากรายชื่อก่อน',
+  'Give up?': 'ยอมแพ้ไหม?', 'This shows the answer and ends your daily streak.': 'จะเฉลยคำตอบ และสถิติต่อเนื่องรายวันจะสิ้นสุด', 'This shows the answer and ends the round.': 'จะเฉลยคำตอบและจบรอบนี้', 'Show the answer': 'ดูเฉลย',
+
+  // home and logbook
+  'Daily streak': 'ต่อเนื่อง (วัน)', 'Best streak': 'ต่อเนื่องสูงสุด', Found: 'ทายถูก', 'Average guesses': 'ทายเฉลี่ย',
+  "Today's result": 'ผลของวันนี้', "Continue today's daily": 'เล่นรายวันต่อ', "Play today's daily": 'เล่นรายวันของวันนี้', 'Next in ': 'ตัวต่อไปในอีก ', '{0} so far': 'ทายไปแล้ว {0}', 'Character #{0}': 'ตัวละคร #{0}',
+  'Open your logbook': 'เปิดบันทึก', 'Finish a round and your results start here.': 'เล่นจบหนึ่งรอบแล้วผลจะแสดงที่นี่',
+  'Nothing logged yet. Every character you find gets pinned here.': 'ยังไม่มีบันทึก ตัวละครที่ทายถูกจะแสดงที่นี่',
+  '{0} or more': '{0} ขึ้นไป', '{0} played, {1} given up.': 'เล่นไป {0} ยอมแพ้ {1} รอบ', 'Guesses needed': 'จำนวนครั้งที่ใช้ทาย', 'Characters found: {0} of {1}': 'ตัวละครที่ทายถูก: {0} จาก {1}',
+  'Delete all progress?': 'ลบข้อมูลทั้งหมดไหม?', "Your rounds, streaks and logbooks for every game are removed from this browser. This can't be undone.": 'รอบที่เล่น สถิติต่อเนื่อง และบันทึกของทุกเกมจะถูกลบออกจากเบราว์เซอร์นี้ และกู้คืนไม่ได้',
+
+  // clue names
+  Gender: 'เพศ', Affiliation: 'สังกัด', 'Devil Fruit': 'ผลปีศาจ', Haki: 'ฮาคิ', 'Last Bounty': 'ค่าหัวล่าสุด', Height: 'ส่วนสูง', Origin: 'ถิ่นกำเนิด', 'First arc': 'ภาคแรกที่ปรากฏ',
+  Species: 'เผ่าพันธุ์', Universe: 'จักรวาล', 'First seen': 'ปรากฏครั้งแรก', Superpower: 'พลังพิเศษ', Weapon: 'อาวุธ', Status: 'สถานะ', Alignment: 'ฝ่าย', 'Movies / series': 'หนัง / ซีรีส์',
+  // clue phrases
+  'Tied to ': 'เกี่ยวข้องกับ ', 'Close to ': 'ใกล้เคียงกับ ', 'Partly ': 'ตรงบางส่วน: ', 'Shares one with ': 'มีเรื่องร่วมกับ ', 'Over ': 'มากกว่า ', 'Under ': 'น้อยกว่า ', 'After ': 'หลัง ', 'Before ': 'ก่อน ',
+  'After {0}, before {1}': 'หลัง {0} ก่อน {1}', ' cm': ' ซม.', ' +{0} more': ' +อีก {0}', None: 'ไม่มี', Unknown: 'ไม่ทราบ',
+  // clue values
+  Male: 'ชาย', Female: 'หญิง', Fluid: 'ไม่ตายตัว', 'Other / unknown': 'อื่น ๆ / ไม่ทราบ', Alive: 'มีชีวิต', Deceased: 'เสียชีวิต', Destroyed: 'ถูกทำลาย', Hero: 'ฮีโร่', Villain: 'วายร้าย', 'Anti-hero': 'แอนตี้ฮีโร่', Neutral: 'เป็นกลาง', 'Other universe': 'จักรวาลอื่น',
+  Paramecia: 'พารามีเซีย', Zoan: 'โซออน', Logia: 'โลเกีย', 'Mythical Zoan': 'โซออนมายา', 'Ancient Zoan': 'โซออนโบราณ', Observation: 'สังเกต', Armament: 'เกราะ', Conqueror: 'ราชันย์',
+  'Grand Line': 'แกรนด์ไลน์', 'East Blue': 'อีสต์บลู', 'West Blue': 'เวสต์บลู', 'North Blue': 'นอร์ธบลู', 'South Blue': 'เซาธ์บลู', 'Sky Islands': 'เกาะแห่งท้องฟ้า', 'Calm Belt': 'คาล์มเบลต์', 'Red Line': 'เรดไลน์',
+  Human: 'มนุษย์', Humans: 'มนุษย์', Inhuman: 'อินฮิวแมน', Mutant: 'มนุษย์กลายพันธุ์', Asgardian: 'แอสการ์ด', 'Artificial Intelligence': 'ปัญญาประดิษฐ์', 'Frost Giant': 'ยักษ์น้ำแข็ง', 'Zombified Human': 'มนุษย์ซอมบี้', Dog: 'สุนัข', Robot: 'หุ่นยนต์', Dragon: 'มังกร', Demon: 'ปีศาจ', Cyborg: 'ไซบอร์ก', Werewolf: 'มนุษย์หมาป่า', 'Human Ghost': 'วิญญาณมนุษย์', 'Dark Elf': 'ดาร์กเอลฟ์', 'Human Hybrid': 'ลูกผสมมนุษย์',
+  'Super strength': 'พละกำลังเหนือมนุษย์', Healing: 'ฟื้นฟูร่างกาย', Energy: 'พลังงาน', Magic: 'เวทมนตร์', 'Mind powers': 'พลังจิต', Elements: 'ควบคุมธาตุ', Flight: 'บินได้', 'Other power': 'พลังอื่น', Teleport: 'เทเลพอร์ต', 'Super senses': 'ประสาทสัมผัสเหนือมนุษย์', 'Reality warping': 'บิดเบือนความจริง', Shapeshifting: 'แปลงร่าง', 'Super intellect': 'อัจฉริยะ',
+  'Time powers': 'พลังเวลา', 'Machine control': 'ควบคุมเครื่องจักร', 'Size changing': 'ย่อขยายร่าง', Phasing: 'ทะลุสิ่งของ', Invisibility: 'ล่องหน', 'Super speed': 'ความเร็วเหนือมนุษย์', 'Wall-crawling': 'ไต่กำแพง', 'Super agility': 'คล่องแคล่วเหนือมนุษย์', 'Long life': 'อายุยืน', Illusions: 'ภาพลวงตา', Stretching: 'ยืดร่างกาย',
+  Gun: 'ปืน', 'Spear or staff': 'หอกหรือไม้เท้า', Sword: 'ดาบ', Knife: 'มีด', Explosives: 'ระเบิด', Hammer: 'ค้อน', 'Energy weapon': 'อาวุธพลังงาน', Shield: 'โล่', 'Bow or arrow': 'ธนู', Axe: 'ขวาน', Taser: 'เครื่องช็อตไฟฟ้า', Gauntlets: 'ถุงมืออาวุธ', Club: 'กระบอง', 'Whip or chain': 'แส้หรือโซ่', 'Power armor': 'ชุดเกราะ', Claws: 'กรงเล็บ', Webs: 'ใยแมงมุม', 'Ten Rings': 'เท็นริงส์', Wings: 'ปีก', 'Infinity Stones': 'มณีอินฟินิตี้', Drones: 'โดรน', 'Mechanical arms': 'แขนกล',
+  American: 'อเมริกัน', British: 'อังกฤษ', Russian: 'รัสเซีย', Soviet: 'โซเวียต', Chinese: 'จีน', Wakandan: 'วาคานด้า', Canadian: 'แคนาดา', 'Nazi German': 'นาซีเยอรมัน', Irish: 'ไอร์แลนด์', Japanese: 'ญี่ปุ่น', 'New Asgardian': 'นิวแอสการ์ด', Jamaican: 'จาเมกา', Pakistani: 'ปากีสถาน', Sokovian: 'โซโคเวีย', Italian: 'อิตาลี', 'Puerto Rican': 'เปอร์โตริโก', Peruvian: 'เปรู', French: 'ฝรั่งเศส', Australian: 'ออสเตรเลีย', German: 'เยอรมัน', Afghan: 'อัฟกานิสถาน', Mexican: 'เม็กซิโก', Norwegian: 'นอร์เวย์', Greek: 'กรีซ', Egyptian: 'อียิปต์', 'Ancient Egyptian': 'อียิปต์โบราณ', Indian: 'อินเดีย', Colombian: 'โคลอมเบีย', Haitian: 'เฮติ', Brazilian: 'บราซิล', Nepalese: 'เนปาล', Cuban: 'คิวบา', 'South African': 'แอฟริกาใต้', Portuguese: 'โปรตุเกส', Swiss: 'สวิตเซอร์แลนด์', Belgian: 'เบลเยียม', 'South Korean': 'เกาหลีใต้', Spanish: 'สเปน', Iranian: 'อิหร่าน', Dutch: 'เนเธอร์แลนด์', Polish: 'โปแลนด์',
+};
+
+// The player's choice, or Thai when the browser itself is in Thai.
+const lang = typeof document === 'undefined' ? 'en' : (() => {
+  let l; try { l = localStorage.getItem('wtp-lang'); } catch {}
+  return l === 'th' || l === 'en' ? l : /^th\b/i.test(navigator.language) ? 'th' : 'en';
+})();
+const tr = (text, ...fill) => (lang === 'th' && TH[text] || text).replace(/\{(\d)\}/g, (_, i) => fill[i]);
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = lang;
+  if (lang === 'th') { // texts written in index.html
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const n = walk.currentNode, s = n.data.trim(); if (TH[s]) n.data = n.data.replace(s, () => TH[s]); }
+    for (const a of ['aria-label', 'placeholder']) document.querySelectorAll(`[${a}]`).forEach(e => e.setAttribute(a, tr(e.getAttribute(a))));
+  }
+  const b = document.getElementById('lang');
+  b.querySelector(`[lang=${lang}]`).className = 'on';
+  b.setAttribute('aria-label', lang === 'th' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย');
+  b.onclick = () => { // rounds are saved after every guess, so reloading loses nothing
+    try { localStorage.setItem('wtp-lang', lang === 'th' ? 'en' : 'th'); } catch {}
+    location.reload();
+  };
+}
+if (typeof module !== 'undefined') module.exports = { TH, tr };

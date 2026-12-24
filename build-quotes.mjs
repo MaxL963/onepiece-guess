@@ -1,13 +1,16 @@
-// Rebuilds quotes.js, the lines behind the "Quote" hint, from both wikis. Run: node build-quotes.mjs [cache.json]
+// Rebuilds quotes.js, the lines behind the "Quote" hint, from the wikis and quotes-extra.mjs. Run: node build-quotes.mjs [cache.json]
 // Only lines the wiki credits to the character count. Whoever has none simply gets no quote hint.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { wiki, stampVersions } from './wiki.mjs';
+import { EXTRA } from './quotes-extra.mjs';
 
 const require = createRequire(import.meta.url);
 const OP = require('./data.js').CHARS, MCU = require('./mcu.js').CHARS;
 
-// Checked by hand. A start of a wiki quote picks that one; [text, source] adds a line the wiki does not have; null means none fits.
+const MOST = 6, MOST_MINOR = 3; // lines kept per character: well-known, others
+
+// Checked by hand, always kept. A start of a wiki quote picks that one; [text, source] adds a line the wiki does not have.
 const PICK = {
   op: {
     'Nefertari Vivi': ['But if we ever see each other again... will you call me your shipmate?!!', 'One Piece Card Game EB03-011, official English card'],
@@ -29,7 +32,7 @@ const PICK = {
 const batches = (list, size = 20) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 async function download() {
   const op = wiki('https://onepiece.fandom.com/api.php'), mcu = wiki('https://marvelcinematicuniverse.fandom.com/api.php');
-  const ids = new Set(), out = { op: {}, mcu: {}, moved: {} };
+  const ids = new Set(), out = { op: {}, fans: {}, mcu: {}, moved: {} };
   const ask = { action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main' };
   const keep = to => j => j.query.pages.forEach(p => { const t = p.revisions?.[0].slots.main.content; if (t) to[p.title] = t; });
   await Promise.all([
@@ -38,14 +41,23 @@ async function download() {
         await op.apiAll({ action: 'query', list: 'embeddedin', eititle: t, einamespace: 0, eilimit: 500 }, j => j.query.embeddedin.forEach(x => ids.add(x.pageid)));
       await op.pooled(batches([...ids]), b => op.apiAll({ ...ask, pageids: b.join('|') }, keep(out.op)), 4);
     })(),
-    mcu.pooled(batches(MCU.map(c => pageOf(c.name))), b => mcu.apiAll({ ...ask, redirects: 1, titles: b.join('|') }, j => {
+    ...['villains', 'hero'].map(async host => { // one page per character, titled "Sugar (One Piece)"
+      const { apiAll, pooled } = wiki(`https://${host}.fandom.com/api.php`), pages = [], got = {};
+      await apiAll({ action: 'query', list: 'categorymembers', cmtitle: `Category:One Piece ${host === 'hero' ? 'Heroes' : 'Villains'}`, cmlimit: 500, cmnamespace: 0 },
+        j => j.query.categorymembers.forEach(x => { if (!/Netflix|Live.?Action|\//i.test(x.title)) pages.push(x.pageid); }));
+      await pooled(batches(pages), b => apiAll({ ...ask, pageids: b.join('|') }, keep(got)), 4);
+      out.fans[host] = got;
+    }),
+    mcu.pooled(batches([...new Set(MCU.flatMap(c => pagesOf(c.name)))]), b => mcu.apiAll({ ...ask, redirects: 1, titles: b.join('|') }, j => {
       (j.query.redirects || []).forEach(r => out.moved[r.from] = r.to);
       keep(out.mcu)(j);
     }), 4),
   ]);
   return out;
 }
-const pageOf = name => name.replace(/ \((.+)\)$/, '/$1');
+// "Loki (Sakaar)" can be the page "Loki/Sakaar" or really be titled with brackets.
+const RENAMED = { 'Loki (TVA)': 'God Loki', 'Sam Wilson': 'Captain America', 'Steve Rogers': 'Nomad', 'Joaquin Torres': 'Falcon', Shuri: 'Black Panther', 'Yelena Belova': 'Black Widow', 'Sharon Carter': 'Power Broker' }; // as NAMES in build-mcu.mjs
+const pagesOf = name => [...new Set([RENAMED[name] || name, name.replace(/ \((.+)\)$/, '/$1')])];
 
 const clean = s => s.replace(/<ref[\s\S]*?(<\/ref>|\/>)/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[\s\S]*\}\}/g, '')
   .replace(/'{2,}/g, '').replace(/<br\s*\/?>/gi, ' / ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\\"/g, '"').replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
@@ -65,8 +77,8 @@ function quotes(page, t) {
     const named = {}, rest = [];
     for (const a of args) { const k = a.match(/^\s*([12])\s*=([\s\S]*)$/); if (k) named[k[1]] = k[2]; else rest.push(a); }
     const line = (named[1] ?? rest.shift() ?? '').replace(/\{\{[QR]ef[^{}]*\}\}/gi, ''), text = clean(line).replace(/^"([^"]*)"$/, '$1');
-    const who = clean(named[2] ?? rest.shift() ?? ''), from = rest.join();
-    if (text && who && !line.includes('{{') && !NOT_YET.test(from)) found.push({ page, text, who });
+    const by = named[2] ?? rest.shift() ?? '', who = clean(by), from = rest.join();
+    if (text && who && !line.includes('{{') && !NOT_YET.test(from)) found.push({ page, text, who, line, by });
   }
   return found;
 }
@@ -82,24 +94,37 @@ function hide(text, c) {
   return text.replace(new RegExp(`(?<![\\p{L}])(${all.map(esc).join('|')})s?(?![\\p{L}])`, 'giu'), '____').replace(/____(?:[\s-]+____)+/g, '____');
 }
 
-const good = q => q.text.length >= 18 && q.text.length <= 260 && q.text.split(' ').length >= 4 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\p{Script=Cyrillic}|\*\*|fuck|shit|bitch|nigg/iu.test(q.text);
+const good = q => q.text.length >= 9 && q.text.length <= 260 && q.text.split(' ').length >= 2 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\([^)]*(:|\b(then|began|to laugh)\b)|(?=\p{L})\P{Script=Latin}|\*\*|fuck|shit|bitch|nigg/iu.test(q.text);
 // "Luffy to Nami" is Luffy speaking. "Kurozumi Orochi" is not Kurozumi Kanjuro, "Luffy's dream" may be anyone, "Tony and Steve" is two people.
 const saidBy = (who, key) => who.startsWith(key) && !/^([\p{L}-]|\.\p{L}|\s+\p{Lu}|\s+of\b|,?\s*(and|&|\/)\s|,\s*\p{Lu}|'s (?!(final|last|famous|words|response|reply|reaction|warning|message|introduction|opinion|view|statement|declaration|answer|challenge|motto|catchphrase)\b))/u.test(who.slice(key.length));
 
-function choose(chars, all, keysOf, picks) {
-  const out = {};
-  for (const c of chars) {
-    const pick = picks[c.name];
-    if (pick === null) continue;
-    if (Array.isArray(pick)) { out[c.name] = hide(pick[0], c); continue; }
-    const mine = typeof pick === 'string' ? all(c).filter(q => q.text.startsWith(pick) && !q.text.includes(' / ')) : all(c).filter(q => good(q) && keysOf(c, q).some(k => saidBy(q.who, k)));
-    if (pick && !mine.length) throw Error(`Picked quote of ${c.name} is no longer on the wiki: ${pick}`);
-    // Best: hides nothing, neither a scrap nor a speech.
-    const cost = t => (t.match(/____/g) || []).length * 60 + Math.max(0, 45 - t.length) * 2 + Math.max(0, t.length - 170);
-    const best = mine.map(q => hide(q.text, c)).filter(t => pick || t.split('____').length < 4 && t.replace(/____/g, '').match(/\p{L}+/gu)?.length >= 4).sort((a, b) => cost(a) - cost(b))[0];
-    if (best) out[c.name] = best;
-  }
-  return out;
+// lines: what a character may have said, as { text, weight }. Best first: hides nothing, neither a scrap nor a speech.
+// Two translations of one line share most of their words.
+const bag = t => new Set(t.toLowerCase().match(/\p{L}+/gu));
+const same = (a, b) => { const A = bag(a), B = bag(b), both = [...A].filter(w => B.has(w)).length; return both / Math.min(A.size, B.size) > 0.6; };
+function choose(c, lines, sure = []) {
+  const cost = x => (x.t.match(/____/g) || []).length * 60 + Math.max(0, 45 - x.t.length) * 2 + Math.max(0, x.t.length - 170) + (x.weight || 0);
+  const fits = lines.filter(q => good(q)).map(q => ({ t: hide(q.text, c), weight: q.weight }))
+    .filter(x => x.t.split('____').length < 4 && x.t.replace(/____/g, '').match(/\p{L}+/gu)?.length >= 2).sort((a, b) => cost(a) - cost(b));
+  const kept = [], most = c.known ? MOST : MOST_MINOR;
+  [...sure.map(t => hide(t, c)), ...fits.map(x => x.t)].forEach((t, i) => {
+    if (kept.length < most && (t.length >= 24 || i < sure.length || !kept.length) && !kept.some(k => same(k, t))) kept.push(t);
+  });
+  return kept;
+}
+// A line that two characters seem to say ("Yes, sir.") points to nobody.
+function unshared(said) {
+  const who = new Map();
+  for (const [c, l] of said) for (const q of l) who.set(q.text, (who.get(q.text) || new Set()).add(c.name));
+  return said.map(([c, l]) => [c, l.filter(q => who.get(q.text).size === 1)]);
+}
+function picked(c, picks, all) {
+  const pick = picks[c.name];
+  if (!pick) return [];
+  if (Array.isArray(pick)) return [pick[0]];
+  const q = all.find(q => q.text.startsWith(pick) && !q.text.includes(' / '));
+  if (!q) throw Error(`Picked quote of ${c.name} is no longer on the wiki: ${pick}`);
+  return [q.text];
 }
 
 const cacheFile = process.argv[2];
@@ -107,18 +132,57 @@ const raw = cacheFile && fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(c
 if (cacheFile) fs.writeFileSync(cacheFile, JSON.stringify(raw));
 
 // One Piece: quotes sit on many pages. A single name ("Law") counts when only one character has it, or on the character's own page.
-const opQuotes = Object.entries(raw.op).flatMap(([p, t]) => quotes(p, t));
+const plain = t => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
 const owners = {};
 for (const c of OP) for (const w of new Set([...words(c.name), ...c.aka])) (owners[w] ??= []).push(c.name);
+const called = new Map();
+for (const c of OP) for (const a of c.aka) called.set(plain(a), called.has(plain(a)) ? '' : c.name); // '' = two people share it
+for (const c of OP) called.set(plain(c.name), c.name);
+const opQuotes = [...Object.entries(raw.op).flatMap(([p, t]) => quotes(p, t)),
+  ...Object.values(raw.fans).flatMap(pages => Object.entries(pages).flatMap(([p, t]) => {
+    const name = called.get(plain(p.replace(/ \(.*/, ''))); // "Akainu" is Sakazuki here
+    return name ? quotes(name, t).map(q => ({ ...q, weight: 25 })) : [];
+  }))];
 const own = (c, page) => page.split('/')[0] === c.name;
-const op = choose(OP, () => opQuotes, (c, q) => [c.name, ...c.aka.filter(a => owners[a].length === 1 || own(c, q.page)), ...words(c.name).filter(w => owners[w].length === 1 || own(c, q.page))], PICK.op);
+const opKeys = (c, q) => [c.name, ...c.aka.filter(a => owners[a].length === 1 || own(c, q.page)), ...words(c.name).filter(w => owners[w].length === 1 || own(c, q.page))];
+const op = {};
+for (const n of Object.keys(EXTRA)) if (!OP.some(c => c.name === n)) throw Error('No such character in quotes-extra.mjs: ' + n);
+const opSaid = OP.map(c => [c, opQuotes.filter(q => opKeys(c, q).some(k => saidBy(q.who, k)))]);
+for (const [c, said] of unshared(opSaid)) {
+  const l = c.name === 'Nika' ? [] /* a fan wiki line that is not from the story */ : choose(c, said, [...picked(c, PICK.op, opQuotes), ...(EXTRA[c.name] || []).map(x => x[0])]);
+  if (l.length) op[c.name] = l;
+}
 
-// MCU: only the character's own page, where the wiki always names the speaker.
-const mcuQuotes = c => { const p = pageOf(c.name), page = raw.moved[p] || p; return quotes(page, raw.mcu[page] || ''); };
-const mcu = choose(MCU, mcuQuotes, c => [c.name.replace(/ \(.*$/, ''), ...c.aka], PICK.mcu);
+// MCU: the wiki links every speaker except the page's own character, and names them in the order they speak.
+const pageChar = new Map(), nameChar = new Map();
+for (const c of MCU) {
+  const p = pagesOf(c.name).map(p => raw.moved[p] || p).find(p => raw.mcu[p]);
+  if (p && !pageChar.has(p)) pageChar.set(p, c);
+  if (!c.name.includes(' (')) for (const a of [c.name, ...c.aka]) nameChar.set(a, nameChar.has(a) && nameChar.get(a) !== c ? null : c); // null = shared, like Captain America
+}
+const mcuLines = new Map(MCU.map(c => [c, []]));
+for (const [page, t] of Object.entries(raw.mcu)) for (const q of quotes(page, t)) {
+  const owner = pageChar.get(page);
+  const names = q.by.replace(/<ref[\s\S]*?(<\/ref>|\/>)|\{\{[\s\S]*?\}\}|'{2,}/g, '').split(/ (?:to|about|on|regarding|describing|in|as|when|while)\b/)[0].split(/\s+and\s+|\s*,\s*/).filter(Boolean).map(x => x.trim());
+  const people = names.map(n => {
+    const link = n.match(/^\[\[([^\]|]+)(?:\|([^\]]*))?\]\]$/);
+    if (link) return pageChar.get(link[1]) || pageChar.get(raw.moved[link[1]]) || (link[1].includes('/') ? null : nameChar.get(link[1]));
+    const known = owner && [owner.name.replace(/ \(.*$/, ''), page.split('/')[0].replace(/ \(.*$/, ''), ...owner.aka];
+    return known && (known.includes(n) || words(n).some(w => !COMMON.test(w) && known.some(k => words(k).includes(w)))) ? owner : null;
+  });
+  const said = q.line.split(/\\?"\s*<br\s*\/?>\s*\\?"/i).map(x => clean(x).replace(/^"|"$/g, ''));
+  // One speaker, or lines that alternate between two, or one line for each of several.
+  const talk = people.length === 1 ? said.length === 1 : said.length >= people.length && (people.length === 2 || said.length === people.length);
+  if (talk) said.forEach((text, i) => { const c = people[i % people.length]; if (c) mcuLines.get(c).push({ text, weight: people.length > 1 ? 45 : 0 }); });
+}
+const mcu = {};
+for (const [c, said] of unshared([...mcuLines])) {
+  const l = choose(c, said, picked(c, PICK.mcu, mcuLines.get(c)));
+  if (l.length) mcu[c.name] = l;
+}
 
 fs.writeFileSync('quotes.js', '// Generated by build-quotes.mjs from onepiece.fandom.com and marvelcinematicuniverse.fandom.com (CC BY-SA)\n' +
-  `const QUOTES = ${JSON.stringify({ op, mcu }, null, 0).replace(/","/g, '",\n"')};\nif (typeof module !== 'undefined') module.exports = QUOTES;\n`);
+  `const QUOTES = ${JSON.stringify({ op, mcu }).replace(/\],"/g, '],\n"')};\nif (typeof module !== 'undefined') module.exports = QUOTES;\n`);
 stampVersions();
 for (const [game, chars, q] of [['One Piece', OP, op], ['MCU', MCU, mcu]])
   console.log(`${game}: ${Object.keys(q).length} quotes, ${chars.filter(c => c.known && q[c.name]).length} of ${chars.filter(c => c.known).length} well-known`);

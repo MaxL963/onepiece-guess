@@ -1,5 +1,6 @@
 // Pure rules for every MaxDle game, shared by index.html and test.cjs.
-const fmtBounty = b => b === null ? 'Unknown' : b === 0 ? 'None' :
+const T = typeof tr === 'undefined' ? require('./lang.js').tr : tr; // Thai or English
+const fmtBounty = b => b === null ? T('Unknown') : b === 0 ? T('None') :
   b >= 1e9 ? +(b / 1e9).toFixed(3) + 'B' : b >= 1e6 ? +(b / 1e6).toFixed(1) + 'M' : b.toLocaleString('en-US');
 
 // The clues of each game. "kind" picks the rule:
@@ -12,7 +13,7 @@ const CLUES = {
     { label: 'Devil Fruit', key: 'fruit', kind: 'set', join: ' + ', near: 'Close to ', loose: t => t.replace(/^(Mythical|Ancient) /, '') },
     { label: 'Haki', key: 'haki', kind: 'set', join: ', ', near: 'Partly ' },
     { label: 'Last Bounty', key: 'bounty', kind: 'number', show: fmtBounty },
-    { label: 'Height', key: 'height', kind: 'number', show: h => h ? h + ' cm' : 'Unknown' },
+    { label: 'Height', key: 'height', kind: 'number', show: h => h ? h + T(' cm') : T('Unknown') },
     { label: 'Origin', key: 'origin', kind: 'place' },
     { label: 'First arc', key: 'arc', kind: 'step' },
   ],
@@ -46,11 +47,11 @@ const hints = (n, opened, quote) => HINTS
 function show({ key, kind, join, show }, c, steps) {
   const v = c[key];
   if (kind === 'step') return steps[v];
-  if (kind === 'titles') return v.slice(0, 2).map(i => steps[i]).join(', ') + (v.length > 2 ? ` +${v.length - 2} more` : '');
-  if (kind === 'lead') return v[0] || 'None';
-  if (kind === 'set') return v.join(join) || 'None';
-  if (kind === 'place') return v[1] ? `${v[0]} (${v[1]})` : v[0];
-  return show ? show(v) : v;
+  if (kind === 'titles') return v.slice(0, 2).map(i => steps[i]).join(', ') + (v.length > 2 ? T(' +{0} more', v.length - 2) : '');
+  if (kind === 'lead') return v[0] || T('None');
+  if (kind === 'set') return v.map(x => T(x)).join(join) || T('None');
+  if (kind === 'place') return v[1] ? `${T(v[0])} (${v[1]})` : T(v[0]);
+  return show ? show(v) : T(v);
 }
 function judge({ key, kind, loose = x => x }, guess, answer) {
   const a = guess[key], b = answer[key];
@@ -63,26 +64,27 @@ function judge({ key, kind, loose = x => x }, guess, answer) {
   return a === b ? 'hit' : a === null || b === null ? 'miss' : b > a ? 'up' : 'down';
 }
 const compare = (guess, answer, game) =>
-  game.clues.map(clue => ({ label: clue.label, value: show(clue, guess, game.steps), result: judge(clue, guess, answer) }));
+  game.clues.map(clue => ({ label: T(clue.label), value: show(clue, guess, game.steps), result: judge(clue, guess, answer) }));
 
 // What the guesses so far prove about the answer, one line per clue ('' = nothing yet).
 // Uses only guesses and their results, so it never reveals more than the board does.
 function deduce(guesses, answer, { clues, steps }) {
   return clues.map(clue => {
-    const { label, key, kind } = clue, rows = guesses.map(c => ({ name: c.name, v: c[key], text: show(clue, c, steps), result: judge(clue, c, answer) }));
+    const { key, kind } = clue, label = T(clue.label), rows = guesses.map(c => ({ name: c.name, v: c[key], text: show(clue, c, steps), result: judge(clue, c, answer) }));
     const hit = rows.find(x => x.result === 'hit');
     if (hit) return { label, text: hit.text, sure: true };
     if (kind !== 'number' && kind !== 'step') {
       const near = rows.findLast(x => x.result === 'near');
-      return { label, text: !near ? '' : kind === 'place' ? near.v[0] : clue.near + (kind === 'titles' ? near.name : near.text) };
+      return { label, text: !near ? '' : kind === 'place' ? T(near.v[0]) : T(clue.near) + (kind === 'titles' ? near.name : near.text) };
     }
-    if (rows.some(x => x.result === 'miss' && x.v !== null)) return { label, text: 'Unknown', sure: true };
+    if (rows.some(x => x.result === 'miss' && x.v !== null)) return { label, text: T('Unknown'), sure: true };
     const step = kind === 'step', fmt = v => show(clue, { [key]: v }, steps);
     const lo = Math.max(...rows.filter(x => x.result === 'up').map(x => x.v));
     const hi = Math.min(...rows.filter(x => x.result === 'down').map(x => x.v));
-    const [over, under] = step ? ['After ', 'Before '] : ['Over ', 'Under '];
+    const both = s => T(s, step ? fmt(lo) : fmt(lo).replace(T(' cm'), ''), fmt(hi));
+    const [over, under] = step ? [T('After '), T('Before ')] : [T('Over '), T('Under ')];
     if (step && hi - lo === 2) return { label, text: steps[lo + 1], sure: true };
-    const text = lo > -Infinity && hi < Infinity ? (step ? `After ${fmt(lo)}, before ${fmt(hi)}` : `${fmt(lo).replace(' cm', '')} to ${fmt(hi)}`)
+    const text = lo > -Infinity && hi < Infinity ? (step ? both('After {0}, before {1}') : both('{0} to {1}'))
       : lo > -Infinity ? over + fmt(lo) : hi < Infinity ? under + fmt(hi) : '';
     return { label, text };
   });

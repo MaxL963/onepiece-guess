@@ -70,7 +70,7 @@ export function lockDaily(file) {
 // Version the file links so browsers never mix a new page with old cached files.
 export function stampVersions() {
   const version = f => createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
-  fs.writeFileSync('index.html', fs.readFileSync('index.html', 'utf8').replace(/((?:data|mcu|quotes|game|morph|app)\.js|style\.css)\?v=\w+/g, (_, f) => `${f}?v=${version(f)}`));
+  fs.writeFileSync('index.html', fs.readFileSync('index.html', 'utf8').replace(/((?:lang|data|mcu|quotes|game|morph|app)\.js|style\.css)\?v=\w+/g, (_, f) => `${f}?v=${version(f)}`));
 }
 // After editing the page by hand: node wiki.mjs
 if (process.argv[1]?.endsWith('wiki.mjs')) stampVersions();
