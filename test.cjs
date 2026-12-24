@@ -2,7 +2,8 @@
 const assert = require('node:assert');
 const { ARCS, CHARS, PINS } = require('./data.js');
 const MCU = require('./mcu.js');
-const { CLUES, compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
+const QUOTES = require('./quotes.js');
+const { CLUES, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
 const OP = { clues: CLUES.op, steps: ARCS };
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), OP).map(x => [x.label, x.result]));
@@ -82,6 +83,18 @@ assert.equal(mcuRow['Movies / series'].result, 'near'); assert.equal(mcuRow.Supe
 assert(!MCU.TITLES.some(t => /Doomsday/.test(t)), 'no Doomsday spoilers yet');
 for (const [d, n] of Object.entries(MCU.PINS)) assert.equal(dailyCharacter(MCU.CHARS, +d, MCU.PINS).name, n, 'locked MCU daily');
 
+// hints: unlock on time, no quote button without a quote, the clearer picture replaces the blurry one
+const kinds = (n, opened, quote) => hints(n, opened, quote).map(h => h.kind + (h.open ? '!' : h.left)).join(' ');
+assert.equal(kinds(0, [], 'x'), 'blurry4 quote7 clearer10');
+assert.equal(kinds(7, ['blurry'], 'x'), 'blurry! quote0 clearer3');
+assert.equal(kinds(12, ['blurry', 'clearer'], undefined), 'clearer!');
+for (const [q, chars] of [[QUOTES.op, CHARS], [QUOTES.mcu, MCU.CHARS]]) for (const [n, line] of Object.entries(q)) {
+  assert(chars.some(c => c.name === n), 'quote of nobody: ' + n);
+  assert(!line.toLowerCase().includes(n.toLowerCase()) && !/[{}[\]<>|]| \/ /.test(line), 'quote gives the name away or has leftovers: ' + n);
+}
+assert.equal(QUOTES.op['Donquixote Rosinante'].slice(0, 5), 'Walk,');
+assert(CHARS.filter(c => c.known).length === 100 && MCU.CHARS.filter(c => c.known).length === 100);
+
 // daily: stable, and no repeat within one full cycle
 const n = CHARS.filter(c => c.known).length;
 assert.equal(new Set(Array.from({ length: n }, (_, i) => dailyCharacter(CHARS, i).name)).size, n);
@@ -99,7 +112,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['data.js', 'mcu.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
+for (const f of ['data.js', 'mcu.js', 'quotes.js', 'game.js', 'morph.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

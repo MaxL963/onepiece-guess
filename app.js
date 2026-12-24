@@ -1,8 +1,8 @@
 // MaxDle interface. Rules live in game.js, characters in data.js (One Piece) and mcu.js.
 const $ = id => document.getElementById(id);
-if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined') {
+if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof QUOTES === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined') {
   $('broken').hidden = false;
-  throw Error('data.js, mcu.js, game.js or morph.js did not load');
+  throw Error('data.js, mcu.js, quotes.js, game.js or morph.js did not load');
 }
 
 // Everything that differs between games. To add one: build its data file, give it clues in game.js, and list it here.
@@ -27,7 +27,7 @@ const GAMES = {
 let gameId, G, byName, AZ;
 const link = p => gameId === 'op' ? '#' + p : p === 'home' ? '#' + gameId : `#${gameId}/${p}`; // One Piece keeps its original links
 const LEVELS = {
-  known: { name: 'Well-known', note: 'The most seen faces' },
+  known: { name: 'Well-known', note: 'The famous faces' },
   mid: { name: 'Deep cuts', note: 'For regular readers' },
   all: { name: 'Everyone', note: 'Brutal' },
 };
@@ -83,10 +83,10 @@ function ask(title, text, ok) {
 }
 
 // ---------- round ----------
-let mode, today, answer, guesses = [], over = ''; // over: '', 'won' or 'lost'
+let mode, today, answer, guesses = [], opened = [], over = ''; // over: '', 'won' or 'lost'
 
 function save() {
-  const s = { guesses: guesses.map(c => c.name), over };
+  const s = { guesses: guesses.map(c => c.name), hints: opened, over };
   if (mode === 'daily') store.set('daily', { ...s, day: today });
   else store.set('practice', { ...s, answer: answer.name });
 }
@@ -107,6 +107,7 @@ function start(m, fresh) {
     }
   }
   guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
+  opened = HINTS.map(h => h.kind).filter(k => Array.isArray(s?.hints) && s.hints.includes(k));
   over = s?.over || '';
   $('board').replaceChildren(...guesses.map(c => row(c)).reverse());
   $('q').value = '';
@@ -179,6 +180,25 @@ function drawPoster(fresh) {
   $('poster').replaceChildren(el('h2', { textContent: G.poster[0] }), photo,
     el('p', { className: 'name', textContent: over ? answer.name : G.poster[1] }), list);
 }
+function drawHints() {
+  $('hints').hidden = !!over;
+  if (over) return $('hints').replaceChildren();
+  const quote = QUOTES[gameId][answer.name];
+  $('hints').replaceChildren(...hints(guesses.length, opened, quote).map(h => {
+    if (!h.open) return el('button', { className: 'btn', disabled: h.left > 0, onclick: () => openHint(h.kind) }, h.name,
+      el('small', { textContent: h.left ? plural(h.left, 'more guess') : 'Open hint' }));
+    if (h.kind === 'quote') return el('blockquote', { textContent: `“${quote}”` });
+    const pic = face(answer, 160, 'eager');
+    pic.alt = `${h.name} of the answer`;
+    return el('div', { className: 'blur ' + h.kind }, pic);
+  }));
+}
+function openHint(kind) {
+  if (mode === 'daily' && today !== dayNumber()) { start('daily'); return say('A new day started, so here is a new character.'); }
+  opened.push(kind);
+  save(); drawHints();
+  $('hints').focus({ preventScroll: true }); // the button that had focus is gone
+}
 function drawRoute() {
   const [lo, hi] = over ? [answer.arc, answer.arc] : arcRange(guesses, answer, G.steps);
   const tried = new Set(guesses.map(c => c.arc));
@@ -216,6 +236,7 @@ function render(fresh) {
   $('blank').hidden = !!n || !!over;
   $('end').hidden = !over;
   drawPoster(fresh);
+  drawHints();
   drawRoute();
   if (!over) return $('end').replaceChildren();
 
@@ -233,7 +254,7 @@ function render(fresh) {
 async function copy(e) {
   const lines = guesses.map(g => compare(g, answer, G).map(t => EMOJI[t.result]).join(''));
   const shown = lines.length > 10 ? [...lines.slice(0, 4), '...', ...lines.slice(-5)] : lines;
-  const text = [`MaxDle ${G.name}, ${mode === 'daily' ? 'daily #' + dailyNo(today) : 'practice'}: ${over === 'won' ? plural(guesses.length, 'guess') : 'gave up'}`, ...shown].join('\n');
+  const text = [`MaxDle ${G.name}, ${mode === 'daily' ? 'daily #' + dailyNo(today) : 'practice'}: ${over === 'won' ? plural(guesses.length, 'guess') : 'gave up'}${opened.length ? ', ' + plural(opened.length, 'hint') : ''}`, ...shown].join('\n');
   try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
   catch { prompt('Copy your result:', text); }
 }

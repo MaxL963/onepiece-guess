@@ -31,6 +31,17 @@ const CLUES = {
   ],
 };
 
+// Optional hints, opened by the player. "at": guesses needed before it unlocks.
+const HINTS = [
+  { at: 4, kind: 'blurry', name: 'Blurry picture' },
+  { at: 7, kind: 'quote', name: 'Quote' }, // left out when the character has none in quotes.js
+  { at: 10, kind: 'clearer', name: 'Clearer picture' },
+];
+// What to show after n guesses. opened: kinds already opened. A clearer picture replaces the blurry one.
+const hints = (n, opened, quote) => HINTS
+  .filter(h => (h.kind !== 'quote' || quote) && (h.kind !== 'blurry' || !opened.includes('clearer')))
+  .map(h => ({ ...h, left: Math.max(0, h.at - n), open: opened.includes(h.kind) }));
+
 // game: { clues: one of CLUES, steps: names along the timeline }
 function show({ key, kind, join, show }, c, steps) {
   const v = c[key];
@@ -132,4 +143,4 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-if (typeof module !== 'undefined') module.exports = { CLUES, compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };

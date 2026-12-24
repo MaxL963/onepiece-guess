@@ -209,8 +209,8 @@ label.opt { cursor: pointer; }
 [role=switch]:checked::before { transform: translateX(24px); }
 
 /* ---------- Play ---------- */
-.play-view { display: grid; grid-template-columns: 296px minmax(0, 1fr); grid-template-areas: "head head" "poster top" "poster log"; grid-template-rows: auto auto 1fr; gap: var(--s4) var(--s5); max-width: var(--wide); margin: auto; padding: var(--s5) var(--s5) var(--s7); }
-.play-view.no-poster { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "top" "log"; }
+.play-view { display: grid; grid-template-columns: 296px minmax(0, 1fr); grid-template-areas: "head head" "poster top" "poster hints" "poster log"; grid-template-rows: auto auto auto 1fr; gap: var(--s4) var(--s5); max-width: var(--wide); margin: auto; padding: var(--s5) var(--s5) var(--s7); }
+.play-view.no-poster { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "top" "hints" "log"; }
 .play-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); min-height: 58px; }
 .play-head > div { flex: 1 1 260px; }
 #status { margin-top: var(--s1); color: var(--gray); }
@@ -237,6 +237,15 @@ label.opt { cursor: pointer; }
 #list [aria-selected=true] { background: var(--gold) !important; }
 #list small { font-weight: 500; font-size: var(--t-s); color: #57493a; }
 .face { width: 48px; height: 48px; flex: none; object-fit: cover; object-position: top; background: var(--raised); border-radius: var(--r); display: block; }
+
+/* Hints: locked buttons that turn into a blurred picture or a quote */
+.hints { grid-area: hints; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.hints .btn small { display: block; font-size: var(--t-xs); font-weight: 600; }
+.hints .btn:disabled { background: var(--ocean); color: var(--gray); cursor: default; transform: none; }
+.hints blockquote { flex: 1 1 260px; margin: 0; padding: var(--s3) var(--s4); font-size: var(--t-m); font-weight: 600; background: var(--sand); color: var(--ink); border-radius: var(--r); overflow-wrap: anywhere; }
+.blur { width: 120px; height: 120px; overflow: hidden; border-radius: var(--r); background: var(--raised); }
+.blur .face { width: 100%; height: 100%; pointer-events: none; filter: blur(14px); transform: scale(1.2); }
+.clearer .face { filter: blur(6px); }
 
 /* Result */
 .result { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); padding: var(--s4) var(--s5); background: var(--raised); box-shadow: inset 8px 0 0 var(--gray); border-radius: var(--r); animation: drop var(--slow); }
@@ -315,7 +324,7 @@ footer p { max-width: 80ch; }
 
 /* ---------- Up to 1180px: poster lies flat above the guesses ---------- */
 @media (max-width: 1179px) {
-  .play-view { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "top" "poster" "log"; grid-template-rows: none; }
+  .play-view { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "top" "hints" "poster" "log"; grid-template-rows: none; }
   .poster { position: static; display: grid; grid-template-columns: 150px 1fr; grid-template-rows: auto auto 1fr; gap: 0 var(--s5); padding: var(--s4) var(--s5); clip-path: none; }
   .photo { grid-row: 1 / 4; width: 150px; height: 164px; margin: 0; }
   .poster h2, .poster .name { text-align: left; }

@@ -2,9 +2,9 @@
 // The optional cache file stores the wiki download so reruns skip it.
 import fs from 'node:fs';
 import { wiki, infobox, split, lockDaily, stampVersions } from './wiki.mjs';
+import { FAMOUS } from './famous.mjs';
 
 const { api, apiAll, pooled } = wiki('https://onepiece.fandom.com/api.php');
-const DAILY_POOL = 250; // characters in the most chapters, used for daily and "well-known"
 
 async function download() {
   const pages = {};
@@ -148,9 +148,9 @@ chars.forEach(c => { if (count[c.name] > 1) c.name = c.page.replace('Vegapunk/',
 
 
 chars.sort((a, b) => fame(b.page) - fame(a.page) || (a.name < b.name ? -1 : 1));
-let left = DAILY_POOL;
+for (const n of FAMOUS.op) if (!chars.some(c => c.name === n)) throw Error('famous.mjs: no character named ' + n);
 for (const c of chars) {
-  if (left && c.height && c.crew.length) { c.known = 1; left--; }
+  if (FAMOUS.op.includes(c.name)) c.known = c.mid = 1;
   delete c.page;
 }
 const PINS = lockDaily('data.js');
