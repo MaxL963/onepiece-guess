@@ -73,14 +73,18 @@ button, input { font: inherit; color: inherit; }
 .wave { animation: roll 13s linear infinite; }
 .w1 { --by: 96px; } .w2 { --by: 132px; animation-duration: 10s; } .w3 { --by: 180px; animation-duration: 8s; }
 @keyframes roll { to { transform: translateX(var(--by)); } }
-.swell { animation: swell 3.5s ease-in-out infinite alternate; }
-.swell.late { animation-duration: 4.5s; animation-delay: -2s; }
-@keyframes swell { from { transform: translateY(-4px); } to { transform: translateY(6px); } }
-.ship { transform-origin: 1080px 560px; animation: rock 7s ease-in-out infinite; }
-@keyframes rock { 0%, 100% { transform: translateY(-3px) rotate(-2deg); } 25% { transform: translateY(5px) rotate(.3deg); } 50% { transform: translateY(-2px) rotate(2deg); } 75% { transform: translateY(6px) rotate(0); } }
+/* Each layer also heaves: crests grow tall, then flatten, out of step with the others */
+.swell { animation: swell 2.6s ease-in-out infinite alternate; }
+.s1 { transform-origin: 0 518px; }
+.s2 { transform-origin: 0 590px; animation-duration: 3.1s; animation-delay: -1.3s; }
+.s3 { transform-origin: 0 672px; animation-duration: 3.7s; animation-delay: -2.4s; }
+@keyframes swell { from { transform: translateY(7px) scaleY(.6); } to { transform: translateY(-7px) scaleY(1.45); } }
+.sun { transform-origin: 1080px 420px; animation: turn 50s linear infinite; }
+.ship { transform-origin: 1080px 560px; animation: rock 5.2s ease-in-out infinite; }
+@keyframes rock { 0%, 100% { transform: translateY(-7px) rotate(-3deg); } 25% { transform: translateY(6px) rotate(.4deg); } 50% { transform: translateY(-6px) rotate(3deg); } 75% { transform: translateY(7px) rotate(0); } }
 .flag { transform-origin: 1047px 280px; animation: flutter .9s ease-in-out infinite alternate; }
 @keyframes flutter { from { transform: skewY(-9deg); } to { transform: skewY(9deg) scaleX(.88); } }
-.rays { transform-origin: 1080px 420px; animation: turn 240s linear infinite; }
+.rays { transform-origin: 1080px 420px; animation: turn 240s linear infinite reverse; }
 @keyframes turn { to { transform: rotate(360deg); } }
 .cloud { animation: drift 38s ease-in-out infinite alternate; }
 .cloud.slow { animation-duration: 64s; animation-direction: alternate-reverse; }
