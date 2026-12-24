@@ -46,6 +46,16 @@ function deduce(guesses, answer, arcs) {
   });
 }
 
+// First and last story arc the answer could still debut in, as [low, high] indexes.
+function arcRange(guesses, answer, arcs) {
+  let lo = 0, hi = arcs.length - 1;
+  for (const { arc } of guesses) {
+    if (arc === answer.arc) return [arc, arc];
+    if (arc < answer.arc) lo = Math.max(lo, arc + 1); else hi = Math.min(hi, arc - 1);
+  }
+  return [lo, hi];
+}
+
 // Days since 2026-01-01 in the player's own calendar.
 const dayNumber = (d = new Date()) =>
   Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 864e5);
@@ -80,4 +90,4 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-if (typeof module !== 'undefined') module.exports = { compare, deduce, dayNumber, dailyCharacter, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { compare, deduce, arcRange, dayNumber, dailyCharacter, search, fmtBounty };

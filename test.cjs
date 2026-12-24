@@ -1,7 +1,7 @@
 // Run: node test.cjs
 const assert = require('node:assert');
 const { ARCS, CHARS } = require('./data.js');
-const { compare, deduce, dayNumber, dailyCharacter, search } = require('./game.js');
+const { compare, deduce, arcRange, dayNumber, dailyCharacter, search } = require('./game.js');
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), ARCS).map(x => [x.label, x.result]));
 
@@ -36,6 +36,8 @@ assert.equal(facts(['Shanks'], 'Buggy').Affiliation, 'Tied to Red Hair Pirates')
 for (let i = 0; i < 3000; i++) {
   const pick = k => CHARS[(i * k + k) % CHARS.length], a = pick(7);
   const truth = compare(a, a, ARCS);
+  const [lo, hi] = arcRange([pick(13), pick(101)], a, ARCS);
+  assert(lo <= a.arc && a.arc <= hi, 'route line always contains the answer');
   deduce([pick(13), pick(101), pick(389)], a, ARCS).forEach((d, k) => d.sure && assert.equal(d.text, truth[k].value, a.name + ' ' + d.label));
 }
 
@@ -55,7 +57,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
   assert(search(CHARS, q).some(x => x.c.name === name), q);
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
-for (const f of ['data.js', 'game.js']) {
+for (const f of ['data.js', 'game.js', 'app.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

@@ -3,321 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Who's That Pirate?</title>
+<title>MaxDle</title>
+<meta name="description" content="Name the mystery One Piece character. Each guess gives you eight clues.">
+<meta name="theme-color" content="#0a2238">
+<link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<style>
-@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(fonts/barlow-500.woff2) format("woff2"); }
-@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url(fonts/barlow-600.woff2) format("woff2"); }
-@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url(fonts/barlow-700.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-semi-condensed-600.woff2) format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-semi-condensed-700.woff2) format("woff2"); }
-@font-face { font-family: "Holtwood One SC"; font-weight: 400; font-display: swap; src: url(fonts/holtwood-one-sc-400.woff2) format("woff2"); }
-
-:root {
-  --sea: #0b4f8a; --deep: #083963; --foam: #f3f8fc; --mist: #cbe0f1;
-  --straw: #f6c945; --ribbon: #c8322b; --paper: #efdcae; --worn: #d9bf85; --ink: #33200f;
-  --hit: #147a48; --near: #8f5c00; --miss: #b8332b;
-  --wood: "Holtwood One SC", Rockwell, serif; --tight: "Barlow Semi Condensed", Barlow, sans-serif;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--sea); color: var(--foam); font: 500 1rem/1.45 Barlow, system-ui, sans-serif; min-height: 100vh; }
-.wrap, main { max-width: 1152px; margin: 0 auto; padding: 0 1rem; }
-main { padding-bottom: 4rem; }
-button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; border-radius: 4px; padding: .6rem 1rem; font-weight: 700; background: var(--deep); }
-button:hover { background: #052a4a; }
-button.main { background: var(--straw); color: var(--ink); }
-button.main:hover { background: #ffdb6b; }
-:focus-visible { outline: 3px solid var(--straw); outline-offset: 2px; }
-
-/* Straw hat: yellow crown, red ribbon */
-header { background: var(--straw); color: var(--ink); border-bottom: 10px solid var(--ribbon); }
-header .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding-block: .8rem; }
-h1 { font: 400 clamp(1.25rem, 5.4vw, 2.1rem)/1.1 var(--wood); margin: 0; }
-.modes { display: flex; gap: 4px; }
-.modes button { background: none; }
-.modes button:hover { background: #e2b22b; }
-.modes button[aria-pressed=true] { background: var(--ink); color: var(--straw); }
-header :focus-visible { outline-color: var(--ink); }
-
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; min-height: 2.8rem; margin: 1.1rem 0 .6rem; color: var(--mist); }
-.bar p { margin: 0 auto 0 0; }
-.bar select { background: var(--deep); border: 0; border-radius: 4px; padding: .55rem .6rem; color: var(--foam); }
-.finder { position: relative; }
-.finder input { width: 100%; padding: .9rem 1rem; font-size: 1.2rem; background: #fff; color: var(--ink); border: 0; border-radius: 4px; }
-.finder input::placeholder { color: #66594d; }
-#list { position: absolute; z-index: 5; inset: calc(100% + 6px) 0 auto; margin: 0; padding: 4px; list-style: none; background: #fff; color: var(--ink); border-radius: 4px; box-shadow: 0 12px 32px #04203a99; max-height: min(55vh, 28rem); overflow-y: auto; overscroll-behavior: contain; }
-#list li { display: flex; align-items: center; gap: .75rem; padding: .35rem .5rem; border-radius: 3px; cursor: pointer; font-weight: 600; line-height: 1.25; }
-#list li:hover { background: #eef4f9; }
-#list li[aria-selected=true] { background: var(--straw); }
-#list small { font-weight: 500; color: #5a4a3b; }
-.face { width: 46px; height: 46px; flex: none; border-radius: 3px; object-fit: cover; object-position: top; background: var(--deep); }
-
-.result { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
-.result h2 { margin: 0; font-size: 1.6rem; line-height: 1.2; }
-.result p { margin: 0 auto 0 0; color: var(--mist); }
-.result div { display: flex; flex-wrap: wrap; gap: .5rem; }
-
-/* The wanted poster: blank at first, filled in by every guess */
-.poster { display: grid; grid-template-columns: 214px 1fr; gap: 0 1.6rem; margin: 1rem 0 1.25rem; padding: 1.1rem 1.3rem; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 8px var(--ink); }
-.photo { width: 214px; height: 214px; border: 4px solid var(--ink); background: var(--worn); }
-.photo img, .photo svg { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-.found .photo img { animation: reveal .7s ease-out both; }
-@keyframes reveal { from { filter: brightness(0) sepia(1); } }
-.poster h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1.5rem; margin: 0; font: 400 2.5rem/1.05 var(--wood); }
-.poster h2 span { font-size: 1.35rem; }
-.poster dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: .55rem 1.1rem; margin: .8rem 0 0; }
-.poster dl div { border-bottom: 2px solid var(--ink); padding-bottom: .2rem; min-height: 4.1rem; }
-.poster dt { font-size: .85rem; color: #5b3f22; }
-.poster dd { margin: 0; font: 600 1.2rem/1.12 var(--tight); }
-.poster dd.sure { font-weight: 700; color: #0c5b34; }
-.poster dd.fresh { animation: ink .35s both; animation-delay: calc(var(--i) * 110ms + .2s); }
-@keyframes ink { from { opacity: 0; } }
-
-.key { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 0 .5rem; padding: 0; list-style: none; font-size: .92rem; color: var(--mist); }
-.key i { display: inline-block; width: .85em; height: .85em; border-radius: 2px; margin-right: .4em; vertical-align: -1px; }
-.hit { background: var(--hit); } .near { background: var(--near); } .miss, .up, .down { background: var(--miss); }
-.cols, #board > li { display: grid; grid-template-columns: 128px repeat(8, minmax(0, 1fr)); gap: 4px; }
-.cols { position: sticky; top: 0; z-index: 2; background: var(--sea); padding: .5rem 0; text-align: center; font-weight: 600; font-size: .92rem; }
-.cols span:first-child { text-align: left; }
-#board { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
-.who { display: flex; flex-direction: column; gap: .3rem; font-weight: 700; font-size: .95rem; line-height: 1.15; }
-.who .face { width: 120px; height: 120px; }
-.tile { border-radius: 3px; padding: .4rem .3rem; height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font: 600 1rem/1.12 var(--tight); overflow-wrap: anywhere; }
-.tile span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tile b { font-size: 1.25rem; line-height: 1; margin-top: .4rem; }
-.new .tile { animation: flip .4s both; animation-delay: calc(var(--i) * 110ms); }
-@keyframes flip { from { transform: rotateX(90deg); opacity: 0; } }
-
-footer { margin-top: 2.5rem; font-size: .88rem; color: var(--mist); max-width: 75ch; }
-footer a { color: inherit; }
-
-@media (max-width: 800px) {
-  .poster { grid-template-columns: 92px 1fr; gap: .7rem .9rem; padding: .95rem; }
-  .photo { width: 92px; height: 92px; border-width: 3px; }
-  .poster h2 { font-size: clamp(1.6rem, 8vw, 2.3rem); flex-direction: column; align-self: center; gap: .2rem; }
-  .poster h2 span { font-size: 1rem; }
-  .poster .facts { display: contents; }
-  .poster dl { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: .4rem .9rem; margin: 0; }
-  .poster dl div { min-height: 3.1rem; }
-  .poster dd { font-size: 1.05rem; }
-  .cols { display: none; }
-  #board > li { grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--deep); border-radius: 4px; padding: 8px; }
-  .who { grid-column: 1 / -1; flex-direction: row; align-items: center; font-size: 1.1rem; }
-  .who .face { width: 52px; height: 52px; }
-  .tile { height: auto; min-height: 88px; padding-inline: 1px; font-size: .86rem; }
-  .tile span { position: static; width: auto; height: auto; clip-path: none; font-size: .78rem; margin-bottom: .25rem; }
-  .tile b { margin-top: .25rem; font-size: 1.1rem; }
-}
-@media (prefers-reduced-motion: reduce) { .new .tile, .poster dd.fresh, .found .photo img { animation: none; } }
-</style>
+<link rel="stylesheet" href="style.css?v=d2d4ee4d">
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>Who's That Pirate?</h1>
-    <div class="modes" role="group" aria-label="Game mode">
-      <button id="mDaily">Daily</button><button id="mPractice">Practice</button>
-    </div>
+<svg hidden>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6"/></symbol>
+  <symbol id="i-daily" viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0112 0M12 4v4M4 10l2 1.500M20 10l-2 1.500M7 22h10"/></symbol>
+  <symbol id="i-practice" viewBox="0 0 24 24"><path d="M12 8v13M4 13c0 5 4 8 8 8s8-3 8-8M8 11h8"/><circle cx="12" cy="5.500" r="2.500"/></symbol>
+  <symbol id="i-logbook" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 8h6"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+</svg>
+
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#home" aria-label="MaxDle home">
+      <svg viewBox="0 0 50 50" aria-hidden="true"><path d="M0 0h9v9H0zM41 0h9v9h-9zM0 10.250h9v9H0zM10.250 10.250h9v9h-9zM30.750 10.250h9v9h-9zM41 10.250h9v9h-9zM0 20.500h9v9H0zM41 20.500h9v9h-9zM0 30.750h9v9H0zM41 30.750h9v9h-9zM0 41h9v9H0zM41 41h9v9h-9z"/><path class="hot" d="M20.500 20.500h9v9h-9z"/></svg>
+      MaxDle
+    </a>
+    <nav aria-label="Main">
+      <a href="#home"><svg><use href="#i-home"/></svg>Home</a>
+      <a href="#daily"><svg><use href="#i-daily"/></svg>Daily</a>
+      <a href="#practice"><svg><use href="#i-practice"/></svg>Practice</a>
+      <a href="#logbook"><svg><use href="#i-logbook"/></svg>Logbook</a>
+      <a href="#settings"><svg><use href="#i-settings"/></svg>Settings</a>
+    </nav>
   </div>
 </header>
-<main>
-  <div class="bar">
-    <p id="status" role="status"></p>
-    <label id="poolBox">Characters: <select id="pool"><option value="known">Well-known</option><option value="mid">Deep cuts</option><option value="all">Everyone</option></select></label>
-    <button id="giveUp">Give up</button>
-  </div>
 
-  <div class="finder" id="finder">
-    <input id="q" type="text" role="combobox" aria-label="Guess a character" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Type a name, or scroll the full list">
-    <ul id="list" role="listbox" aria-label="Characters" hidden></ul>
-  </div>
+<main id="main" tabindex="-1">
+  <noscript><p class="page">MaxDle needs JavaScript to run. Turn it on and reload the page.</p></noscript>
+  <p class="page" id="broken" hidden>The character list didn't load. Check your connection and reload the page.</p>
 
-  <section id="end" class="result" aria-live="polite" hidden></section>
-  <section id="poster" class="poster" aria-label="What you know so far"></section>
+  <!-- Home: the main menu -->
+  <section data-view="home" hidden>
+    <div class="hero">
+      <svg class="scene" viewBox="0 0 1440 760" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+        <defs>
+          <pattern id="w1" width="96" height="260" patternUnits="userSpaceOnUse" y="500"><path fill="#145078" d="M0 14q24-18 48 0t48 0v246H0z"/></pattern>
+          <pattern id="w2" width="132" height="260" patternUnits="userSpaceOnUse" y="566"><path fill="#0f3d61" d="M0 18q33-24 66 0t66 0v242H0z"/></pattern>
+          <pattern id="w3" width="180" height="260" patternUnits="userSpaceOnUse" y="640"><path fill="#0a2238" d="M0 24q45-32 90 0t90 0v236H0z"/></pattern>
+        </defs>
+        <path fill="#0d3358" d="M0 0h1440v760H0z"/>
+        <g fill="none" stroke="#1b4f7c" stroke-width="1.500">
+          <circle cx="1080" cy="420" r="300"/><circle cx="1080" cy="420" r="308"/><circle cx="1080" cy="420" r="450"/><circle cx="1080" cy="420" r="620"/>
+          <path d="M1080 420V-220M1080 420L440 420M1080 420H1720M1080 420L627-33M1080 420L1533-33M1080 420L835-171M1080 420L1325-171M1080 420L489 175M1080 420L1671 175"/>
+        </g>
+        <circle cx="1080" cy="420" r="196" fill="#e9d6aa"/>
+        <path fill="#1a5c86" d="M640 520l34-40 22 10 40-74 26 18 30-52 34 66 28-14 52 86zM1238 520l30-62 24 14 36-88 22 8 28-46 62 174z"/>
+        <path fill="url(#w1)" d="M0 500h1440v260H0z"/>
+        <g class="ship">
+          <path fill="#0a2238" d="M948 514h262l-34 62H986zM930 500l40 14h-22zM1040 516V268h7v248zM1154 516V312h6v204zM962 512l-46-34 3-5 52 36z"/>
+          <path fill="#0a2238" d="M978 300h134q-20 44 0 88H978q18-44 0-88zM970 396h150q-24 50 0 100H970q22-50 0-100zM1124 334h74q-16 35 0 70h-74q14-35 0-70zM1134 412h72q-16 40 0 80h-72q14-40 0-80z"/>
+          <path fill="#f0b93a" d="M1047 268l44 11-44 13z"/>
+        </g>
+        <path fill="url(#w2)" d="M0 566h1440v194H0z"/>
+        <path class="trail" fill="none" stroke="#f0b93a" stroke-width="4" stroke-dasharray="14 12" d="M600 690q110-90 230-62t170-24"/>
+        <path fill="url(#w3)" d="M0 640h1440v120H0z"/>
+      </svg>
+      <div class="menu">
+        <h1>One Piece<span>Who's that pirate?</span></h1>
+        <p class="lead">Name the mystery character. Every guess gives you eight clues.</p>
+        <a class="play" href="#daily"><b id="hDaily"></b><span id="hDailyNote"></span></a>
+        <h2>Endless practice</h2>
+        <div class="levels" id="hLevels"></div>
+      </div>
+    </div>
+    <div class="deck">
+      <section aria-labelledby="t-clues">
+        <h2 id="t-clues">Reading the clues</h2>
+        <ul class="legend" id="legend"></ul>
+      </section>
+      <section aria-labelledby="t-voyage">
+        <h2 id="t-voyage">Your voyage</h2>
+        <div id="hStats"></div>
+      </section>
+    </div>
+  </section>
 
-  <ul class="key" id="key" aria-label="Colour key">
-    <li><i class="hit"></i>✓ match</li><li><i class="near"></i>~ partly right</li><li><i class="miss"></i>✕ wrong</li>
-    <li>▲ answer is higher or later</li><li>▼ answer is lower or earlier</li>
-  </ul>
-  <div class="cols" id="cols" aria-hidden="true"><span>Your guess</span><span>Gender</span><span>Affiliation</span><span>Devil Fruit</span><span>Haki</span><span>Last Bounty</span><span>Height</span><span>Origin</span><span>First arc</span></div>
-  <ol id="board" aria-label="Your guesses"></ol>
+  <!-- Play: daily and practice share this view -->
+  <section data-view="play" class="play-view" hidden>
+    <div class="play-head">
+      <div><h1 id="pTitle"></h1><p id="status" role="status"></p></div>
+      <fieldset class="seg" id="poolBox"><legend class="sr">Practice level</legend></fieldset>
+      <button class="btn quiet" id="giveUp">Give up</button>
+    </div>
 
-  <footer>Spoilers: clues use the latest manga chapters. Fan project, not affiliated with Eiichiro Oda, Shueisha or Toei. Character data and images from the <a href="https://onepiece.fandom.com">One Piece Wiki</a> (text CC BY-SA).</footer>
+    <form class="finder" id="finder" autocomplete="off">
+      <input id="q" type="text" role="combobox" aria-label="Guess a character" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name or pick from the list">
+      <button class="btn gold" id="go">Guess</button>
+      <ul id="list" role="listbox" aria-label="Characters" hidden></ul>
+    </form>
+
+    <section id="end" class="result" aria-live="polite" hidden></section>
+
+    <aside id="poster" class="poster" aria-label="What you know so far"></aside>
+
+    <div class="log">
+      <section class="route" id="route" aria-label="First appearance"></section>
+      <p class="blank" id="blank">Your guesses land here. Start with anyone you know well: a wrong guess still narrows things down.</p>
+      <div class="cols" id="cols" aria-hidden="true"></div>
+      <ol id="board" aria-label="Your guesses, newest first"></ol>
+    </div>
+  </section>
+
+  <!-- Logbook: this player's own records -->
+  <section data-view="logbook" class="page" hidden>
+    <h1>Logbook</h1>
+    <p class="lead">Your own results, saved in this browser.</p>
+    <div id="records"></div>
+  </section>
+
+  <!-- Settings -->
+  <section data-view="settings" class="page narrow" hidden>
+    <h1>Settings</h1>
+    <label class="opt"><span><b>Animations</b>Tile flips, reveals and the rocking ship.</span><input type="checkbox" role="switch" id="sMotion"></label>
+    <label class="opt"><span><b>Wanted poster</b>Sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
+    <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streak and logbook from this browser.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
+  </section>
 </main>
+
+<footer>
+  <p>Spoilers: clues use the latest manga chapters.</p>
+  <p>MaxDle is a fan project, not affiliated with Eiichiro Oda, Shueisha or Toei. Character data and images from the <a href="https://onepiece.fandom.com">One Piece Wiki</a> (text CC BY-SA).</p>
+</footer>
+
+<dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText">
+  <form method="dialog">
+    <h2 id="askTitle"></h2><p id="askText"></p>
+    <div><button class="btn quiet" value="">Cancel</button><button class="btn gold" id="askOk" value="yes"></button></div>
+  </form>
+</dialog>
+
 <script src="data.js?v=913b38cb"></script>
-<script src="game.js?v=94f276ba"></script>
-<script>
-const $ = id => document.getElementById(id);
-const MARK = { hit: '✓', near: '~', miss: '✕', up: '▲', down: '▼' };
-const SAY = { hit: 'match', near: 'partly right', miss: 'wrong', up: 'answer is higher or later', down: 'answer is lower or earlier' };
-const EMOJI = { hit: '🟩', near: '🟨', miss: '🟥', up: '🔼', down: '🔽' };
-const byName = new Map(CHARS.map(c => [c.name, c]));
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem('wtp-' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('wtp-' + k, JSON.stringify(v)); } catch {} },
-};
-function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
-function face(c, cls = 'face') {
-  const i = el('img', { className: cls, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer', src: c.img });
-  i.onerror = () => { i.onerror = null; i.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="5" y="7.5" font-size="7" text-anchor="middle" fill="#fff">?</text></svg>'); };
-  return i;
-}
-
-let mode, today, answer, guesses, over; // over: '', 'won' or 'lost'
-
-function save() {
-  const s = { guesses: guesses.map(c => c.name), over };
-  if (mode === 'daily') store.set('daily', { ...s, day: today });
-  else store.set('practice', { ...s, answer: answer.name });
-}
-function start(m, fresh) {
-  mode = m; today = dayNumber();
-  let s;
-  if (mode === 'daily') {
-    answer = dailyCharacter(CHARS, today);
-    s = store.get('daily'); if (s?.day !== today) s = null;
-  } else {
-    s = fresh ? null : store.get('practice');
-    answer = s && byName.get(s.answer);
-    if (!answer) {
-      s = null;
-      const pool = $('pool').value === 'all' ? CHARS : CHARS.filter(c => c[$('pool').value]);
-      answer = pool[Math.floor(Math.random() * pool.length)];
-    }
-  }
-  guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
-  over = s?.over || '';
-  $('mDaily').setAttribute('aria-pressed', mode === 'daily');
-  $('mPractice').setAttribute('aria-pressed', mode === 'practice');
-  $('poolBox').hidden = mode === 'daily';
-  $('board').replaceChildren(...guesses.map(c => row(c)).reverse());
-  $('q').value = ''; closeList(); render();
-}
-function row(c, isNew) {
-  return el('li', { className: isNew ? 'new' : '' },
-    el('div', { className: 'who' }, face(c), c.name),
-    ...compare(c, answer, ARCS).map((t, i) => {
-      const d = el('div', { className: 'tile ' + t.result }, el('span', { textContent: t.label }), t.value,
-        el('b', { textContent: MARK[t.result], ariaLabel: SAY[t.result] }));
-      d.querySelector('b').setAttribute('role', 'img');
-      d.style.setProperty('--i', i);
-      return d;
-    }));
-}
-const BLANK = '<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#33200f" d="M8 100c2-20 14-27 31-31v-7c-8-5-13-15-13-27 0-17 10-28 24-28s24 11 24 28c0 12-5 22-13 27v7c17 4 29 11 31 31z"/><text x="50" y="50" font-size="34" font-weight="700" text-anchor="middle" fill="#efdcae" font-family="Holtwood One SC, Rockwell, serif">?</text></svg>';
-function poster(fresh) {
-  const facts = deduce(over ? [...guesses, answer] : guesses, answer, ARCS);
-  const before = fresh ? deduce(guesses.slice(0, -1), answer, ARCS) : facts;
-  const photo = el('div', { className: 'photo' });
-  if (over) { const f = face(answer, ''); f.loading = 'eager'; f.src = f.src.replace('/160', '/420'); photo.append(f); } else photo.innerHTML = BLANK;
-  $('poster').className = 'poster' + (over ? ' found' : '');
-  $('poster').replaceChildren(photo, el('div', { className: 'facts' },
-    el('h2', {}, 'Wanted', el('span', { textContent: over ? answer.name : 'Name unknown' })),
-    el('dl', {}, ...facts.map((f, i) => {
-      const dd = el('dd', { textContent: f.text || '?', className: (f.sure ? 'sure' : '') + (f.text !== before[i].text ? ' fresh' : '') });
-      dd.style.setProperty('--i', i);
-      return el('div', {}, el('dt', { textContent: f.label }), dd);
-    }))));
-}
-function render(note, fresh) {
-  const n = guesses.length;
-  poster(fresh); $('key').hidden = $('cols').hidden = !n;
-  $('status').textContent = note || (mode === 'daily' ? `Daily #${today + 1}. ` : '') + (n ? `${n} ${n === 1 ? 'guess' : 'guesses'} so far.` : 'Guess anyone. Every guess fills in the poster.');
-  if (over) $('status').textContent = mode === 'daily' ? `Daily #${today + 1} finished.` : 'Round finished.';
-  $('finder').hidden = !!over; $('giveUp').hidden = !!over || !n; $('end').hidden = !over;
-  if (!over) return $('end').replaceChildren();
-  const st = store.get('stats', { streak: 0, best: 0 });
-  const share = el('button', { textContent: 'Copy result', onclick: copy });
-  const next = el('button', { className: 'main', textContent: mode === 'daily' ? 'Play practice' : 'Next character', onclick: () => start('practice', true) });
-  $('end').replaceChildren(
-      el('h2', { textContent: over === 'won' ? `Got it in ${n} ${n === 1 ? 'guess' : 'guesses'}!` : `It was ${answer.name}.` }),
-      el('p', { textContent: mode === 'daily' ? `Daily streak: ${st.streak}. Best: ${st.best}. New character at midnight.` : 'Another one is ready when you are.' }),
-      el('div', {}, next, share));
-}
-function finish(result) {
-  over = result;
-  if (mode === 'daily') {
-    const s = store.get('stats', { streak: 0, best: 0 });
-    s.streak = result === 'won' ? (s.last === today - 1 ? s.streak + 1 : 1) : 0;
-    s.best = Math.max(s.best, s.streak); s.last = today;
-    store.set('stats', s);
-  }
-}
-function guess(c) {
-  if (mode === 'daily' && today !== dayNumber()) { start('daily'); return render('A new day started, so here is a new character.'); }
-  $('q').value = ''; closeList();
-  if (over || guesses.includes(c)) return;
-  guesses.push(c);
-  $('board').prepend(row(c, true));
-  let note;
-  if (c === answer) finish('won');
-  else if (compare(c, answer, ARCS).every(t => t.result === 'hit')) note = `Every clue matches, but it isn't ${c.name}. Someone very similar!`;
-  save(); render(note, true);
-}
-async function copy(e) {
-  const title = mode === 'daily' ? `Who's That Pirate? Daily #${today + 1}` : "Who's That Pirate? Practice";
-  const lines = guesses.map(g => compare(g, answer, ARCS).map(t => EMOJI[t.result]).join(''));
-  const shown = lines.length > 10 ? [...lines.slice(0, 4), '...', ...lines.slice(-5)] : lines;
-  const text = [`${title}: ${over === 'won' ? guesses.length + (guesses.length === 1 ? ' guess' : ' guesses') : 'gave up'}`, ...shown].join('\n');
-  try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; }
-  catch { prompt('Copy your result:', text); }
-}
-
-// ---------- name search ----------
-const AZ = [...CHARS].sort((a, b) => a.name.localeCompare(b.name));
-let hits = [], active = -1;
-function closeList() {
-  hits = []; active = -1;
-  $('list').hidden = true; $('list').replaceChildren();
-  $('q').setAttribute('aria-expanded', false); $('q').removeAttribute('aria-activedescendant');
-}
-// Empty box: everyone, A to Z, nothing preselected so Enter cannot guess by accident.
-function suggest() {
-  const typed = $('q').value.trim(), left = c => !guesses.includes(c);
-  hits = typed ? search(CHARS.filter(left), typed) : AZ.filter(left).map(c => ({ c, via: '' }));
-  active = typed && hits.length ? 0 : -1;
-  $('list').replaceChildren(...hits.map(({ c, via }, i) => {
-    const li = el('li', { id: 'o' + i, onclick: () => { guess(c); $('q').focus(); } },
-      face(c), el('div', {}, c.name, ...(via ? [el('br'), el('small', { textContent: via })] : [])));
-    li.setAttribute('role', 'option');
-    return li;
-  }));
-  if (!hits.length) $('list').append(el('li', { textContent: 'No unguessed character with that name.' }));
-  $('list').hidden = false;
-  $('list').scrollTop = 0;
-  $('q').setAttribute('aria-expanded', true);
-  mark();
-}
-function mark() {
-  hits.forEach((_, i) => $('o' + i).setAttribute('aria-selected', i === active));
-  if (active >= 0) { $('q').setAttribute('aria-activedescendant', 'o' + active); $('o' + active).scrollIntoView({ block: 'nearest' }); }
-  else $('q').removeAttribute('aria-activedescendant');
-}
-$('list').onmousedown = e => e.preventDefault(); // keep the list open while dragging its scrollbar
-$('q').oninput = suggest;
-$('q').onfocus = suggest;
-$('q').onclick = () => { if ($('list').hidden) suggest(); };
-$('q').onblur = closeList;
-$('q').onkeydown = e => {
-  if (e.key === 'Escape') { $('q').value = ''; closeList(); }
-  if (e.isComposing) return;
-  if (e.key === 'ArrowDown' && $('list').hidden) { e.preventDefault(); return suggest(); }
-  if (!hits.length) return;
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-    e.preventDefault(); active = e.key === 'ArrowDown' ? (active + 1) % hits.length : active > 0 ? active - 1 : hits.length - 1; mark();
-  }
-  if (e.key === 'Enter' && active >= 0) { e.preventDefault(); guess(hits[active].c); }
-};
-
-$('mDaily').onclick = () => start('daily');
-$('mPractice').onclick = () => start('practice');
-$('giveUp').onclick = () => { if (confirm('Give up and show the answer?')) { finish('lost'); save(); render(); } };
-for (const o of $('pool').options) o.text += ` (${o.value === 'all' ? CHARS.length : CHARS.filter(c => c[o.value]).length})`;
-$('pool').value = store.get('pool', 'known');
-$('pool').onchange = () => { store.set('pool', $('pool').value); start('practice', true); };
-start('daily');
-</script>
+<script src="game.js?v=89380d42"></script>
+<script src="app.js?v=88c5a036"></script>
 </body>
 </html>
