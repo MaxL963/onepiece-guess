@@ -88,13 +88,14 @@ const COMMON = /^(The|Mr\.?|Mrs\.?|Miss|Ms\.?|Captain|Doctor|Dr\.?|Agent|King|Qu
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Hides the character's own names, so the line does not give them away.
 function hide(text, c) {
-  const full = [c.name, ...c.aka].filter(x => x.length > 2);
+  const full = [c.name, ...c.aka.filter(x => x.length > 2)];
   const parts = [...words(c.name.split(' the ')[0]), ...full.flatMap(x => /\b(of|the)\b/i.test(x) ? [] : words(x))].filter(w => !COMMON.test(w));
   const all = [...new Set([...full, ...parts])].sort((a, b) => b.length - a.length);
   return text.replace(new RegExp(`(?<![\\p{L}])(${all.map(esc).join('|')})s?(?![\\p{L}])`, 'giu'), '____').replace(/____(?:[\s-]+____)+/g, '____');
 }
 
-const good = q => q.text.length >= 9 && q.text.length <= 260 && q.text.split(' ').length >= 2 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\([^)]*(:|\b(then|began|to laugh)\b)|(?=\p{L})\P{Script=Latin}|\*\*|fuck|shit|bitch|nigg/iu.test(q.text);
+// The last four are Mayan lines with no translation on the wiki.
+const good = q => q.text.length >= 9 && q.text.length <= 260 && q.text.split(' ').length >= 2 && !/ \/ |"\s*"|^\S+( \S+)?: |[{}[\]|]|\([^)]*(:|\b(then|began|to laugh)\b)|(?=\p{L})\P{Script=Latin}|\*\*|translates? from|fuck|shit|bitch|nigg|\bdicks?\b|\bcum\b|pussy|\bhomo\b|\braped?\b|blow job|barely twelve|bald-headed bishop|sh'la|o'hool|kunalook|nukuch/iu.test(q.text);
 // "Luffy to Nami" is Luffy speaking. "Kurozumi Orochi" is not Kurozumi Kanjuro, "Luffy's dream" may be anyone, "Tony and Steve" is two people.
 const saidBy = (who, key) => who.startsWith(key) && !/^([\p{L}-]|\.\p{L}|\s+\p{Lu}|\s+of\b|,?\s*(and|&|\/)\s|,\s*\p{Lu}|'s (?!(final|last|famous|words|response|reply|reaction|warning|message|introduction|opinion|view|statement|declaration|answer|challenge|motto|catchphrase)\b))/u.test(who.slice(key.length));
 
