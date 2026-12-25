@@ -1,8 +1,18 @@
-// The living backdrop. Two worlds, painted in layers: far layers shift a little with the pointer, near ones more, so the picture has depth.
+// The living backdrop. Two worlds, painted in layers: far layers shift a little with the pointer (on a phone: as you turn it), near ones more, so the picture has depth.
 // One Piece: Sun God Nika, a black silhouette, runs before the sun through drifting clouds, which glow near him and near you. MCU: Doctor Doom on his throne; the windows light up a little as you come near, and every few seconds the lamps fail and only his eyes stay.
 // Each world is a <canvas class="scene"> that app.js moves between the pages; its pictures arrive with the script named in data-art.
 // Until then, and where WebGL is missing, style.css shows a still picture. The game works without this file.
 const ART = {};
+// How a phone lies in the room: its right, top and front as directions, from the angles the browser reports.
+function pose(alpha, beta, gamma) {
+  const [a, b, g] = [alpha, beta, gamma].map(v => v * Math.PI / 180), A = Math.cos(a), B = Math.cos(b), G = Math.cos(g), a_ = Math.sin(a), b_ = Math.sin(b), g_ = Math.sin(g);
+  return [[A * G - a_ * b_ * g_, a_ * G + A * b_ * g_, -B * g_], [-a_ * B, A * B, b_], [A * g_ + a_ * b_ * G, a_ * g_ - A * b_ * G, B * G]];
+}
+// How far the view went right and down between two poses, in radians. Poses, not angles: held upright, the angles jump while the phone hardly moves.
+function turned(from, to, screen = 0) {
+  const dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2], x = dot(from[0], to[2]), y = dot(from[1], to[2]), c = Math.cos(screen * Math.PI / 180), s = Math.sin(screen * Math.PI / 180);
+  return [y * s - x * c - dot(from[1], to[0]), x * s + y * c]; // the last part of the first: turned like a steering wheel
+}
 (() => {
   const root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)'), still = () => calm.matches || root.classList.contains('still');
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
@@ -248,7 +258,33 @@ void main() {
   }
   const wake = () => { if (!going) { last = performance.now(); going = requestAnimationFrame(loop); } }; // with animations off this draws one picture
 
-  addEventListener('pointermove', e => { at.tx = e.clientX; at.ty = e.clientY; at.seen = performance.now(); }, { passive: true });
+  addEventListener('pointermove', e => { at.tx = e.clientX; at.ty = e.clientY; at.seen = at.touched = performance.now(); }, { passive: true });
+
+  // ---------- turning the phone looks around ----------
+  const FULL = .35, REST = 6; // radians to the edge of the view; seconds in which however you hold it becomes the middle again
+  if (matchMedia('(pointer: coarse)').matches) {
+    let was = null, x = 0, y = 0, then = 0, side = 0;
+    const tilt = e => {
+      if (e.beta == null || e.gamma == null) return; // no sensor
+      const now = performance.now(), dt = (now - then) / 1000, angle = screen.orientation?.angle ?? window.orientation ?? 0, is = pose(e.alpha ?? 0, e.beta, e.gamma);
+      if (!was || dt > 3 || angle !== side) { x = y = 0; was = is; } // just begun, back from another app, or the page itself turned
+      const [dx, dy] = turned(was, is, angle), rest = Math.exp(-dt / REST);
+      was = is; then = now; side = angle;
+      x = clamp(x * rest + dx / FULL, -1); y = clamp(y * rest + dy / FULL, -1);
+      if (now - (at.touched ?? -1e9) < 1000) return; // a finger on the screen goes first
+      if (Math.hypot(dx, dy) > .001) at.seen = now; // lying still it falls back to looking around by itself
+      if (now - at.seen < 6000) { at.tx = innerWidth * (.5 + .5 * x); at.ty = innerHeight * (.5 + .5 * y); }
+    };
+    addEventListener('deviceorientation', tilt);
+    if (window.DeviceOrientationEvent?.requestPermission) { // iPhones ask first, and only after a tap: on a page that shows the scene, never in the middle of a game
+      const ask = () => {
+        if (still() || !worlds.some(s => s.canvas.clientWidth && s.canvas.parentElement.id !== 'back')) return;
+        removeEventListener('click', ask, true);
+        DeviceOrientationEvent.requestPermission().catch(() => {}); // no: the scene moves by itself, as before
+      };
+      addEventListener('click', ask, true);
+    }
+  }
   addEventListener('click', e => { // a wave of light, only on empty scenery, never on something with a job of its own
     if (still() || !e.isTrusted && !e.detail || e.target.closest('a, button, input, label, select, form, dialog, nav, footer, blockquote, table, .poster, .room, .result, .tile, .hints, #board, #list') || getSelection()?.toString()) return;
     tapped = { x: e.clientX, y: e.clientY, r: 0 };

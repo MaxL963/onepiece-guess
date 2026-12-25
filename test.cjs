@@ -192,6 +192,18 @@ const fs = require('node:fs');
   assert.equal(standings(null).host, undefined);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync('firebase-rules.json', 'utf8')).rules).join(), 'rooms,keys,names,scores', 'nothing else is open');
 }
+// Turning a phone moves the scene the way the phone turns, however it is held.
+{
+  const { pose, turned } = new Function(fs.readFileSync('backdrop.js', 'utf8').split('(() => {')[0] + 'return { pose, turned };')();
+  const near = (got, want, what) => got.forEach((v, i) => assert(Math.abs(v - want[i]) < .01, `${what}: ${got} is not ${want}`)), d = Math.sin(10 * Math.PI / 180);
+  near(turned(pose(0, 90, 0), pose(350, 90, 0)), [d, 0], 'upright, turn right');
+  near(turned(pose(0, 90, 0), pose(0, 100, 0)), [0, -d], 'upright, look up');
+  near(turned(pose(0, 0, 0), pose(0, 0, -10)), [d, 0], 'flat, lean left');
+  near(turned(pose(0, 0, 0), pose(350, 0, 0)), [d, 0], 'flat, spin clockwise');
+  near(turned(pose(0, 0, 90), pose(350, 0, 90), 270), [d, 0], 'on its right side, turn right');
+  near(turned(pose(0, 0, -90), pose(350, 0, -90), 90), [d, 0], 'on its left side, turn right');
+  near(turned(pose(0, 89.9, 0), pose(180, 89.9, 180)), [0, 0], 'upright, the angles jump but the phone does not');
+}
 for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'room.js', 'app.js', 'backdrop.js', 'scene-op.js', 'scene-mcu.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
