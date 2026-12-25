@@ -296,8 +296,8 @@ label.opt { cursor: pointer; }
 .hints blockquote { flex: 1 1 260px; margin: 0; padding: var(--s3) var(--s4); font-size: var(--t-m); font-weight: 600; background: var(--sand); color: var(--ink); border-radius: var(--r); overflow-wrap: anywhere; }
 .hints blockquote small { display: block; margin-top: var(--s2); font-size: var(--t-s); font-weight: 500; }
 .blur { width: 120px; height: 120px; overflow: hidden; border-radius: var(--r); background: var(--raised); }
-.blur .face { width: 100%; height: 100%; pointer-events: none; filter: blur(14px); transform: scale(1.2); }
-.clearer .face { filter: blur(6px); }
+.blur canvas { display: block; width: 100%; height: 100%; filter: blur(8px); transform: scale(1.15); }
+.clearer canvas { filter: blur(4px); }
 
 /* Result */
 .result { grid-area: top; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s5); padding: var(--s4) var(--s5); background: var(--raised); box-shadow: inset 8px 0 0 var(--gray); border-radius: var(--r); animation: drop var(--slow); }

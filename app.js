@@ -1,4 +1,5 @@
 // MaxDle interface. Rules live in game.js, characters in data.js (One Piece) and mcu.js.
+(() => { // closed off, so typing "answer" in the browser's console shows nothing
 const $ = id => document.getElementById(id);
 if (typeof CHARS === 'undefined' || typeof MCU === 'undefined' || typeof QUOTES === 'undefined' || typeof compare === 'undefined' || typeof morph === 'undefined' || typeof room === 'undefined') {
   $('broken').hidden = false;
@@ -71,6 +72,14 @@ function tile(label, value, result, i = 0) {
   t.style.setProperty('--i', i);
   return t;
 }
+// The picture hint: a few points from the sheet that art/hints.html makes, never the real picture, whose address holds the name.
+function dots(c, n) {
+  const N = 12, cols = Math.ceil(Math.sqrt(G.chars.length)), i = G.chars.indexOf(c), pic = el('canvas', { width: n, height: n }), sheet = new Image();
+  sheet.onload = () => { const x = pic.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(sheet, i % cols * N, Math.floor(i / cols) * N, N, N, 0, 0, n, n); };
+  sheet.src = `hint-${gameId}-${faceOrder(G.chars)}.webp`;
+  pic.setAttribute('role', 'img');
+  return pic;
+}
 const pairs = (cls, rows) => el('dl', { className: cls }, ...rows.map(([k, v, c]) =>
   el('div', { className: c || '' }, el('dt', { textContent: k }), el('dd', { textContent: v }))));
 
@@ -83,6 +92,8 @@ function ask(title, text, ok) {
 }
 
 // ---------- round ----------
+// What rooms send in place of names. Each round has its own salt, so a seal says nothing about the next round.
+const unseal = (text, salt) => { const m = new Map(G.chars.map(c => [seal(c.name, salt), c])); return text.split('\n').map(s => m.get(s)).filter(Boolean); };
 let mode, today, answer, roundNo = 0, told = false, quiz = null, // told: this round is on the leaderboard. quiz: the timed game
   guesses = [], opened = [], over = '', turn = 0; // over: '', 'won' or 'lost'. turn: picks one of the character's quotes
 
@@ -91,7 +102,7 @@ function save() {
   if (mode === 'daily') store.set('daily', { ...s, day: today });
   else if (mode === 'room') {
     store.set('room', { ...s, code: room.code, n: roundNo, told, ...(quiz && { i: quiz.i, right: quiz.right, wrong: quiz.wrong }) });
-    room.report({ n: roundNo, state: over || 'play', count: quiz ? quiz.right.length : s.guesses.length, guesses: s.guesses.join('\n').slice(-3500) });
+    room.report({ n: roundNo, state: over || 'play', count: quiz ? quiz.right.length : s.guesses.length, guesses: quiz ? '' : guesses.map(c => seal(c.name, room.tree.round.turn)).slice(-250).join('\n') });
   }
   else store.set('practice', { ...s, answer: answer.name });
 }
@@ -106,7 +117,7 @@ function start(m, fresh) {
     if (s?.day !== today) s = null;
   } else if (mode === 'room') {
     const r = room.tree.round;
-    roundNo = r.n; answer = byName.get(r.answer);
+    roundNo = r.n; answer = unseal(r.answer, r.turn)[0];
     s = store.round('room');
     if (s?.code !== room.code || s.n !== r.n) s = null;
     told = !!s?.told;
@@ -119,7 +130,7 @@ function start(m, fresh) {
     }
   }
   guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
-  opened = HINTS.map(h => h.kind).filter(k => Array.isArray(s?.hints) && s.hints.includes(k));
+  opened = HINTS.filter(h => Array.isArray(s?.hints) && s.hints.includes(h.kind) && guesses.length >= h.at).map(h => h.kind); // a saved hint still has to be earned
   over = s?.over || '';
   turn = mode === 'daily' ? today : mode === 'room' ? room.tree.round.turn : s ? s.turn || 0 : Math.floor(Math.random() * 1000);
   $('board').replaceChildren(...guesses.map(c => row(c)).reverse());
@@ -204,13 +215,14 @@ function drawHints() {
       const thai = lang === 'th' && QUOTES_TH[quote];
       return el('blockquote', {}, `“${thai || quote}”`, ...(thai ? [el('small', { lang: 'en', textContent: quote })] : []));
     }
-    const pic = face(answer, 160, 'eager');
-    pic.alt = tr('{0} of the answer', tr(h.name));
+    const pic = dots(answer, h.kind === 'clearer' ? 12 : 6);
+    pic.setAttribute('aria-label', tr('{0} of the answer', tr(h.name)));
     return el('div', { className: 'blur ' + h.kind }, pic);
   }));
 }
 function openHint(kind) {
   if (mode === 'daily' && today !== dayNumber()) { start('daily'); return say(tr('A new day started, so here is a new character.')); }
+  if (hints(guesses.length, opened, true).some(h => h.kind === kind && (h.left || h.open))) return;
   opened.push(kind);
   save(); drawHints();
   $('hints').focus({ preventScroll: true }); // the button that had focus is gone
@@ -288,7 +300,7 @@ function syncRoom() { // something changed: a player, a guess, a new round or th
   if (mode === 'room' && roundNo === r.n) { if (over) tell(); return drawRoom(); }
   if (mode === 'room' && roundNo && !over && guesses.length) tell(true); // the round ended before this player did
   if (room.tree.mode === 'minute') return startMinute();
-  if (!byName.has(r.answer)) return drawLobby(tr('Your game is out of date. Reload the page.'));
+  if (!unseal(r.answer || '', r.turn).length) return drawLobby(tr('Your game is out of date. Reload the page.'));
   if ($('ask').open) $('ask').close(''); // a question about the last round
   start('room');
   if (over) tell();
@@ -330,7 +342,7 @@ function drawRoom(all) {
     const state = quiz ? (!p.online && !p.count ? tr('Away') : plural(p.count, 'name')) : !p.online && p.state === 'play' ? tr('Away') : p.state === 'won' ? '✓ ' + plural(p.count, 'guess') : p.state === 'lost' ? tr('Gave up') : going ? plural(p.count, 'guess') : p.slot === host?.slot ? tr('Host') : tr('Ready');
     return el('li', { className: [first && 'first', !p.online && 'away'].filter(Boolean).join(' ') },
       el('b', { textContent: (first ? '🏆 ' : '') + p.name + (p.id === id ? tr(' (you)') : '') }), el('span', { textContent: state + (p.gain ? ` +${p.gain}` : '') }), el('span', { textContent: `${p.points}/${goal(room.tree)}`, title: tr('Points') }),
-      ...(over && p.guesses && p.id !== id ? [el('small', { textContent: p.guesses.split('\n').join(', ') })] : [])); // others' guesses would give clues away before that
+      ...(over && p.guesses && p.id !== id ? [el('small', { textContent: unseal(p.guesses, room.tree.round.turn).map(c => c.name).join(', ') })] : [])); // others' guesses would give clues away before that
   }));
   if (!going) return;
   if (quiz) return drawMinuteEnd(winner, id);
@@ -351,7 +363,7 @@ $('roomNext').onclick = async () => {
   if (busy && !await ask(tr('Start the next round?'), tr('Still searching: {0}. Their round ends now.', plural(busy, 'player')), tr('Next round'))) return;
   if (!room.tree || room.tree.round?.n !== n) return; // it already started
   const timed = room.tree.mode === 'minute', seen = Math.max(quiz ? quiz.i + 1 : 0, ...standings(room.tree, room.now()).players.map(p => n ? p.count + 1 : 0)); // pictures shown in the last round
-  try { await room.next(timed ? { turn: (room.tree.round?.turn || 0) + seen, answer: $('roomTime').querySelector(':checked').value } : { turn: Math.floor(Math.random() * 1e9), answer: draw(inLevel(room.tree.level)).name }); }
+  try { await room.next(timed ? { turn: (room.tree.round?.turn || 0) + seen, answer: $('roomTime').querySelector(':checked').value } : (turn => ({ turn, answer: seal(draw(inLevel(room.tree.level)).name, turn) }))(Math.floor(Math.random() * 1e9))); }
   catch { $('roomNote').textContent = tr("That didn't work. Check your connection and try again."); }
 };
 $('roomLink').onclick = async e => {
@@ -748,3 +760,4 @@ setInterval(() => {
 applyPrefs();
 route();
 $('broken').hidden = true;
+})();

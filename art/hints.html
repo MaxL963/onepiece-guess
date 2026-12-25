@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><body>
+<script>const tr = x => x; // game.js needs one</script>
+<script src="../data.js"></script><script src="../mcu.js"></script><script src="../game.js"></script>
+<script type="module">
+// The pictures behind the "Blurry picture" hint: every character as 12 by 12 points on one sheet, so the real picture never reaches the page.
+// The file name carries a fingerprint of the characters, so a sheet made for others is never used (test.cjs checks that it is there).
+// After the characters changed, from the project folder (needs Microsoft Edge), then move out/hint-*.webp here and delete the old ones:
+//   mkdir out; node art/backdrop/art/bench.mjs art/hints.html g=op 600; node art/backdrop/art/bench.mjs art/hints.html g=mcu 600
+const g = new URLSearchParams(location.search).get('g'), chars = g === 'op' ? CHARS : MCU.CHARS, N = 12, cols = Math.ceil(Math.sqrt(chars.length));
+const c = document.createElement('canvas'); c.width = cols * N; c.height = Math.ceil(chars.length / cols) * N;
+const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#444'; x.fillRect(0, 0, c.width, c.height);
+let next = 0; const bad = [];
+async function worker() {
+  while (next < chars.length) {
+    const i = next++;
+    for (let t = 0; ; t++) try {
+      const r = await fetch(chars[i].img.replace(/\/160$/, '/48'), { referrerPolicy: 'no-referrer', headers: { Accept: 'image/webp,*/*' }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw Error(r.status);
+      const p = await createImageBitmap(await r.blob()), s = Math.min(p.width, p.height); // the top square, as the page shows it
+      x.drawImage(p, (p.width - s) / 2, 0, s, s, i % cols * N, Math.floor(i / cols) * N, N, N); break;
+    } catch (e) { if (t > 5) { bad.push(chars[i].name + ' ' + e.message); break; } await new Promise(r => setTimeout(r, 1500 * (t + 1))); }
+    if (i % 500 === 0) console.log(i);
+  }
+}
+await Promise.all(Array.from({ length: 8 }, worker));
+console.log(chars.length, 'characters,', bad.length, 'without a picture:', bad.slice(0, 20).join('; '));
+await fetch(`/save/hint-${g}-${faceOrder(chars)}.webp`, { method: 'POST', body: await new Promise(r => c.toBlob(r, 'image/webp', .92)) });
+document.body.append(c); c.style.width = '900px'; window.done = true;
+</script>

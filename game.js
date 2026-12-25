@@ -113,6 +113,15 @@ function dailyCharacter(chars, day, pins = {}) {
   return pool[((day % pool.length) + pool.length) % pool.length];
 }
 // The same seed gives everyone the same order.
+// A fingerprint of a text (cyrb53). Rooms send this in place of the answer's name, so reading the traffic does not give it away.
+function seal(text, salt = '') {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const ch of salt + '|' + text) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909);
+  b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const faceOrder = chars => seal(chars.map(c => c.name + c.img).join('|')); // tells whether the sheet of hint pictures belongs to these characters
 // Who may come next: anyone not played yet. had: names already played, oldest first. Once all were played, the half played longest ago.
 function unplayed(pool, had) {
   const last = new Map(had.map((name, i) => [name, i])), never = pool.filter(c => !last.has(c.name));
@@ -185,4 +194,4 @@ function near(a, b, max) { // letters to add, drop or change, at most max
   return row[b.length] <= max;
 }
 
-if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, unplayed, lineup, names, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, unplayed, lineup, seal, faceOrder, names, search, fmtBounty };

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { ARCS, CHARS, PINS } = require('./data.js');
 const MCU = require('./mcu.js');
 const QUOTES = require('./quotes.js');
-const { CLUES, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, names, search } = require('./game.js');
+const { CLUES, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, names, search, seal, faceOrder } = require('./game.js');
 const OP = { clues: CLUES.op, steps: ARCS };
 const get = n => CHARS.find(c => c.name === n) || assert.fail('missing ' + n);
 const row = (g, a) => Object.fromEntries(compare(get(g), get(a), OP).map(x => [x.label, x.result]));
@@ -85,6 +85,12 @@ assert.equal(mcuRow['Movies / series'].result, 'near'); assert.equal(mcuRow.Supe
 assert(!MCU.TITLES.some(t => /Doomsday/.test(t)), 'no Doomsday spoilers yet');
 for (const [d, n] of Object.entries(MCU.PINS)) assert.equal(dailyCharacter(MCU.CHARS, +d, MCU.PINS).name, n, 'locked MCU daily');
 
+// hints: the pictures on the sheet belong to these characters, and what rooms send does not hold the name
+for (const [g, chars] of [['op', CHARS], ['mcu', MCU.CHARS]]) {
+  assert(require('node:fs').existsSync(`hint-${g}-${faceOrder(chars)}.webp`), `the characters changed: make the ${g} sheet again with art/hints.html`);
+  assert.equal(new Set(chars.map(c => seal(c.name, 5))).size, chars.length, 'every seal is different');
+}
+assert(seal('Nami', 5) !== seal('Nami', 6) && !/nami/i.test(seal('Nami', 5)));
 // hints: unlock on time, no quote button without a quote, the clearer picture replaces the blurry one
 const kinds = (n, opened, quote) => hints(n, opened, quote).map(h => h.kind + (h.open ? '!' : h.left)).join(' ');
 assert.equal(kinds(0, [], 'x'), 'blurry4 quote7 clearer10');

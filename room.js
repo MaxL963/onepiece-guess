@@ -1,6 +1,6 @@
 // Rooms where friends race to find the same character. Everything goes through one Firebase Realtime Database,
 // used by its plain web address: EventSource to listen, fetch to write. Who may write what: firebase-rules.json.
-// In the timed mode round.answer is the time in seconds and round.turn the place in the line of pictures.
+// In a race round.answer is the seal of the name (game.js), and guesses are seals too. In the timed mode round.answer is the time in seconds and round.turn the place in the line of pictures.
 // rooms/CODE = { made, game, mode, level, round: { n, at, answer, turn }, players: { p0 to p7: { id, name, seen, points, n, state, count, guesses, done } } }
 const ROOM_DB = 'https://maxdle-7f1c4-default-rtdb.asia-southeast1.firebasedatabase.app';
 const NOW = { '.sv': 'timestamp' }; // the server fills in its own clock, so nobody's wrong clock decides a race
