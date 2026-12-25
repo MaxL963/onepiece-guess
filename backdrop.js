@@ -217,9 +217,11 @@ void main() {
     return op ? [x, y, vw, vh] : [clamp(x, 14, 1426 - vw), clamp(y, 6, 754 - vh), vw, vh];
   }
 
-  // ---------- Doctor Doom breaks the other world ----------
-  // Its last picture freezes and darkens, his eyes light up in it, cracks run out from him, and it flies apart like glass. His hall is behind it.
+  // ---------- one world gives way to the other ----------
+  // To MCU, Doctor Doom breaks it: its last picture freezes and darkens, his eyes light up in it, cracks run out from him, and it flies apart like glass. His hall is behind it.
+  // To One Piece, Nika's sun burns through: the hall glows from behind, a hole with a burning edge eats it from the middle, and embers fly off.
   const HIT = .75, LAST = 2.1; // seconds: when it breaks, when the last piece is gone
+  const LIT = .3, BURNT = 1.9, front = (t, far) => far * 1.5 * clamp((t - LIT) / (BURNT - LIT)) ** 1.7; // seconds: when the hole opens, when all is burnt; how far it has come
   let breaking = false, glass = null;
   function pieces(w, h, x, y) { // triangles in rings round (x, y), small near it, three corners each: [corner x, y, middle x, y, which corner, chance, when it flies]
     const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(c => Math.hypot(c[0] - x, c[1] - y))), N = 16, list = [];
@@ -228,11 +230,24 @@ void main() {
     rings.forEach((ring, i) => ring.forEach((c, j) => { const next = ring[(j + 1) % N]; if (!i) return add([x, y], c, next); const a = rings[i - 1][j], b = rings[i - 1][(j + 1) % N]; add(a, c, b); add(b, c, next); }));
     return list;
   }
-  function shatter(from, to, done) {
+  const embers = (far, x, y) => Array.from({ length: 110 }, () => { const a = rand(0, TAU), d = far * rand(.04, 1); return { x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: Math.cos(a) * rand(10, 90), vy: Math.sin(a) * rand(10, 60) - rand(50, 170), born: LIT + (BURNT - LIT) * (d / far / 1.5) ** (1 / 1.7) - .05, life: rand(.35, .9), r: rand(3, 9), s: rand(0, TAU) }; });
+  function power(from, to, toMcu, done) {
     const s = worlds.find(s => s.canvas === from), w = from.clientWidth, h = from.clientHeight; if (s?.state !== 'on' || !w || !h || s.P.gl.isContextLost()) return null;
     if (!glass || glass.P.gl.isContextLost()) {
       const canvas = Object.assign(document.createElement('canvas'), { className: 'glass' }), P = painter(canvas, true); if (!P) return null;
-      glass = { canvas, P, shard: P.program(`#version 300 es
+      glass = { canvas, P, light: P.program(SPOT, LIGHT), burn: P.program(PLACE, HEAD + `in vec2 p, u; uniform vec2 S, C; uniform float front; uniform sampler2D A; out vec4 o;
+void main() {
+  float far = length(max(C, S - C)), k = far / 600., r = length(p - C), heat = smoothstep(0., ${LIT + .15}, t), end = 1. - smoothstep(${BURNT - .35}, ${BURNT}, t);
+  vec2 q = p / far; float rough = (fbm(q * 7. + 3.) - .5) * far * .42 + (noise(q * 46.) - .5) * far * .035; // paper never burns evenly
+  float e = front - r + rough * smoothstep(0., far * .22, front) - far * .03 * (1. - smoothstep(0., far * .05, front)), hole = smoothstep(-1.2, 1.2, e), near = exp(min(e, 0.) / (60. * k)); // e: above 0 it is burnt
+  vec2 haze = (vec2(noise(q * 24. + vec2(0, t * 5.)), noise(q * 24. + vec2(40, t * 5.))) - .5) * 16. * k * near;
+  vec3 c = texture(A, (p + haze) / S).rgb; c = c * mix(vec3(1), vec3(1.5, .95, .5), heat * exp(-r / (far * .5))) * smoothstep(4., -75. * k, e); // warm, then charred
+  float glow = fbm(q * 19. + vec2(0, -t * 1.2)), rim = exp(-abs(e) / (3.2 * k)), coal = near * (1. - hole) * smoothstep(.40, .72, glow);
+  vec3 fire = vec3(1, .80, .42) * rim * 1.25 + vec3(1, .34, .05) * (coal * .9 + exp(-abs(e) / (15. * k)) * .55);
+  fire += vec3(1, .72, .28) * hole * exp(-max(e, 0.) / (70. * k)) * .55; // light that pours through the edge
+  fire += vec3(1, .70, .26) * exp(-r * r / (far * far * .030)) * heat * (1. - smoothstep(.65, 1.15, t)) * 1.15; // the sun behind, before the hole is wide
+  o = vec4(c * (1. - hole) + fire * end * smoothstep(0., .25, t), 1. - hole);
+}`), shard: P.program(`#version 300 es
 in vec4 a, b; uniform vec2 S, C; uniform float T; out vec2 at0; out vec3 k; flat out vec3 fly; // fly: how long it has flown, how it catches the light, chance
 void main() {
   float go = max(0., T - b.z), size = length(S) / 900., r = b.y * 6.2832, turn = go * (2.2 + 5. * fract(b.y * 7.)); vec3 x = normalize(vec3(cos(r), sin(r), .35 * sin(r * 3.))), o = vec3(a.xy - a.zw, 0), n = vec3(0, 0, 1);
@@ -257,24 +272,31 @@ void main() {
   o = vec4(vec3(.10, .95, .36) * glow + vec3(.36, 1, .5) * (eye(eye0, 1.) + eye(eye1, -1.)) * on * (.7 + .5 * charge), 0);
 }`) };
     }
-    const { canvas, P } = glass, { gl } = P, V = look(w, h, false), zoom = w / V[2], px = (x, y) => [(x - V[0]) * zoom, (y - V[1]) * zoom], C = px(1060, 285), list = pieces(w, h, ...C), start = performance.now();
+    const { canvas, P } = glass, { gl } = P, V = look(w, h, !toMcu), zoom = w / V[2], px = (x, y) => [(x - V[0]) * zoom, (y - V[1]) * zoom], mid = toMcu ? [1060, 285] : SUN, C = px(...mid), far = Math.hypot(Math.max(C[0], w - C[0]), Math.max(C[1], h - C[1])), list = toMcu ? pieces(w, h, ...C) : embers(far, ...C), start = performance.now();
     draw(start); const shot = P.texture(from); // drawn just now, so that it can still be read
     from.style.display = 'none'; breaking = true; to.after(canvas);
     const d = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.3e6 / (w * h))); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); gl.viewport(0, 0, canvas.width, canvas.height);
     let next = 0, struck = false;
     const step = now => {
       const T = Math.max(0, now - start) / 1000, U = { S: [w, h], C, T, t: T };
-      if (T > LAST) return done();
-      if (T > HIT && !struck) { struck = true; const b = to.getBoundingClientRect(); tapped = { x: b.left + C[0], y: b.top + C[1], r: 0 }; for (const s of worlds) if (s.canvas === to && s.state === 'on') s.world.tap(1060, 285); } // his circle answers
+      if (T > (toMcu ? LAST : BURNT)) return done();
+      if (T > (toMcu ? HIT : LIT + .3) && !struck) { struck = true; const b = to.getBoundingClientRect(); tapped = { x: b.left + C[0], y: b.top + C[1], r: 0 }; for (const s of worlds) if (s.canvas === to && s.state === 'on') s.world.tap(...mid); } // his circle answers, or the clouds light up
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      P.use(0, shot); glass.shard(U); P.points(list, gl.TRIANGLES);
-      gl.blendFunc(gl.ONE, gl.ONE); glass.power({ ...U, R: [0, 0, w, h], V: [0, 0, w, h], T: [0, 0, 0], zoom, eye0: px(1054.6, 265.8), eye1: px(1065.4, 265.8) }); P.quad();
+      const all = [0, 0, w, h], flat = { R: all, V: all, T: [0, 0, 0] }; P.use(0, shot);
+      if (toMcu) {
+        glass.shard(U); P.points(list, gl.TRIANGLES);
+        gl.blendFunc(gl.ONE, gl.ONE); glass.power({ ...U, ...flat, zoom, eye0: px(1054.6, 265.8), eye1: px(1065.4, 265.8) }); P.quad();
+      } else {
+        glass.burn({ ...U, ...flat, front: front(T, far) }); P.quad();
+        const k = Math.max(.6, far / 600); gl.blendFunc(gl.ONE, gl.ONE); glass.light({ V: all, px: canvas.width / w });
+        P.points(list.flatMap(b => { const g = T - b.born, u = g / b.life; return u < 0 || u > 1 ? [] : [[b.x + (b.vx * g + Math.sin(b.s + g * 7) * 9) * k, b.y + b.vy * g * k, b.r * k * (1 - u * .6) * 2, 0, 1, .55, .16, (1 - u) * (.75 + .25 * Math.sin(b.s + g * 30))]]; }));
+      }
       next = requestAnimationFrame(step);
     };
     step(start);
     return () => { cancelAnimationFrame(next); canvas.remove(); gl.deleteTexture(shot); breaking = false; };
   }
-  morph.shatter = shatter;
+  morph.power = power;
 
   // ---------- each frame ----------
   let tapped = null, going = 0, last = 0, quality = 1, slow = 0, odd = false;
@@ -360,5 +382,5 @@ void main() {
   new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['class', 'data-game'] });
   calm.addEventListener('change', wake);
   wake();
-  addEventListener('load', () => { new Image().src = 'doom.webp'; }); // his still picture, ready for the first time he breaks in
+  addEventListener('load', () => { for (const f of ['doom.webp', 'nika.webp']) new Image().src = f; }); // the still pictures, ready for the first swap
 })();
