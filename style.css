@@ -101,7 +101,8 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- Home ---------- */
 .hero { position: relative; min-height: min(calc(100vh - var(--nav-h)), 760px); display: flex; align-items: center; background: var(--ocean); overflow: hidden; }
-.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene, .glass { position: absolute; inset: 0; width: 100%; height: 100%; }
+.glass { z-index: 1; pointer-events: none; } /* the other world's last picture, breaking (backdrop.js) */
 /* The living backdrop (backdrop.js). Until it runs, and without WebGL, a still picture of the same scene */
 .scene { background: 74% 52% / cover no-repeat; }
 svg.scene > * { display: none; } /* a page saved before this one still draws its old scene */
@@ -430,13 +431,13 @@ footer p { max-width: 80ch; }
   .room.racing ol { max-height: 9rem; margin: 0; padding-right: var(--s3); overflow-y: auto; }
 
   .hero { min-height: 0; padding-top: 196px; background: var(--navy); }
-  .scene { height: 290px; }
+  .scene, .glass { height: 290px; }
   .hero::before { height: 291px; background: linear-gradient(to top, var(--navy) 1%, color-mix(in srgb, var(--navy) 62%, transparent) 26%, transparent 52%); }
   #back .scene { height: 100%; }
   .menu { padding-block: 0 var(--s5); }
   .menu > * { max-width: none; }
   .friends .hero { min-height: 0; padding-top: 148px; }
-  .friends .scene { height: 220px; }
+  .friends :is(.scene, .glass) { height: 220px; }
   .friends .hero::before { height: 221px; }
   .friends .menu { padding-block: 0 var(--s2); }
   .field input { max-width: none; }

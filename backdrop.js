@@ -40,8 +40,8 @@ void main() { c = b; gl_Position = vec4((a.xy - V.xy) / V.zw * vec2(2, -2) + vec
   const LIGHT = HEAD + `in vec4 c; uniform sampler2D A; out vec4 o;
 void main() { vec2 q = gl_PointCoord; float d = length(q - .5) * 2.; o = c.a < 0. ? texture(A, q) * vec4(c.rgb, 1) * -c.a : vec4(c.rgb * (exp(-d * d * 5.) + .8 * smoothstep(.22, .1, d)) * smoothstep(1., .6, d) * c.a, 0); }`;
 
-  function painter(canvas) {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
+  function painter(canvas, alpha = false) {
+    const gl = canvas.getContext('webgl2', { alpha, antialias: alpha, depth: false, failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
     const program = (vs, fs) => {
       const p = gl.createProgram(), where = {};
@@ -63,11 +63,11 @@ void main() { vec2 q = gl_PointCoord; float d = length(q - .5) * 2.; o = c.a < 0
     const corner = gl.createBuffer(), dots = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, corner); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     const quad = () => { gl.bindBuffer(gl.ARRAY_BUFFER, corner); gl.enableVertexAttribArray(0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    const points = list => { // [x, y, size, 0, red, green, blue, strength]
+    const points = (list, mode = gl.POINTS) => { // [x, y, size, 0, red, green, blue, strength]
       if (!list.length) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, dots); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list.flat()), gl.DYNAMIC_DRAW);
       gl.disableVertexAttribArray(0); for (const i of [1, 2]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, (i - 1) * 16); }
-      gl.drawArrays(gl.POINTS, 0, list.length);
+      gl.drawArrays(mode, 0, list.length);
     };
     return { gl, program, texture, use, quad, points };
   }
@@ -217,6 +217,65 @@ void main() {
     return op ? [x, y, vw, vh] : [clamp(x, 14, 1426 - vw), clamp(y, 6, 754 - vh), vw, vh];
   }
 
+  // ---------- Doctor Doom breaks the other world ----------
+  // Its last picture freezes and darkens, his eyes light up in it, cracks run out from him, and it flies apart like glass. His hall is behind it.
+  const HIT = .75, LAST = 2.1; // seconds: when it breaks, when the last piece is gone
+  let breaking = false, glass = null;
+  function pieces(w, h, x, y) { // triangles in rings round (x, y), small near it, three corners each: [corner x, y, middle x, y, which corner, chance, when it flies]
+    const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(c => Math.hypot(c[0] - x, c[1] - y))), N = 16, list = [];
+    const rings = [.05, .11, .19, .30, .44, .62, .86, 1.3].map((r, i, all) => Array.from({ length: N }, (_, j) => { const a = (j + i * .5 + rand(-.32, .32)) / N * TAU, d = far * (i === all.length - 1 ? r : r * rand(.86, 1.14)); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }));
+    const add = (...t) => { const mx = (t[0][0] + t[1][0] + t[2][0]) / 3, my = (t[0][1] + t[1][1] + t[2][1]) / 3, seed = Math.random(), when = HIT + Math.hypot(mx - x, my - y) / far * .42 + seed * .1; t.forEach((c, i) => list.push([...c, mx, my, i, seed, when, 0])); };
+    rings.forEach((ring, i) => ring.forEach((c, j) => { const next = ring[(j + 1) % N]; if (!i) return add([x, y], c, next); const a = rings[i - 1][j], b = rings[i - 1][(j + 1) % N]; add(a, c, b); add(b, c, next); }));
+    return list;
+  }
+  function shatter(from, to, done) {
+    const s = worlds.find(s => s.canvas === from), w = from.clientWidth, h = from.clientHeight; if (s?.state !== 'on' || !w || !h || s.P.gl.isContextLost()) return null;
+    if (!glass || glass.P.gl.isContextLost()) {
+      const canvas = Object.assign(document.createElement('canvas'), { className: 'glass' }), P = painter(canvas, true); if (!P) return null;
+      glass = { canvas, P, shard: P.program(`#version 300 es
+in vec4 a, b; uniform vec2 S, C; uniform float T; out vec2 at0; out vec3 k; flat out vec3 fly; // fly: how long it has flown, how it catches the light, chance
+void main() {
+  float go = max(0., T - b.z), size = length(S) / 900., r = b.y * 6.2832, turn = go * (2.2 + 5. * fract(b.y * 7.)); vec3 x = normalize(vec3(cos(r), sin(r), .35 * sin(r * 3.))), o = vec3(a.xy - a.zw, 0), n = vec3(0, 0, 1);
+  float c = cos(turn), s = sin(turn); o = o * c + cross(x, o) * s + x * dot(x, o) * (1. - c); n = n * c + cross(x, n) * s + x * x.z * (1. - c);
+  vec3 p = vec3(a.zw - C, 0) + o + vec3(normalize(a.zw - C + .01) * (120. + 420. * fract(b.y * 13.)) * go + vec2(0, 520. * go * go), (260. + 760. * fract(b.y * 29.)) * go) * size; // outward, down, and toward you
+  float near = 900. * size; p.xy *= near / (near - min(p.z, near * .72));
+  at0 = a.xy; k = vec3(b.x == 0., b.x == 1., b.x == 2.); fly = vec3(go, abs(n.z), b.y); gl_Position = vec4((C + p.xy) / S * vec2(2, -2) + vec2(-1, 1), 0, 1);
+}`, HEAD + `in vec2 at0; in vec3 k; flat in vec3 fly; uniform vec2 S, C; uniform float T; uniform sampler2D A; out vec4 o;
+void main() {
+  vec3 e = k / fwidth(k); float far = length(max(C, S - C)), r = length(at0 - C), d = min(e.x, min(e.y, e.z)), front = (T - .28) / ${HIT - .28} * far * 1.05;
+  float open = smoothstep(front, front - far * .12, r), tip = open * smoothstep(front - far * .3, front, r), left = 1. - smoothstep(.45, .95, fly.x); // the crack has come this far; its tip burns brightest
+  vec3 c = texture(A, at0 / S).rgb * (1. - .5 * smoothstep(0., .45, T)) * mix(.45, 1., fly.y);
+  c = mix(c, vec3(dot(c, vec3(.3, .59, .11))) * vec3(.35, 1.1, .55), .75 * smoothstep(0., .5, fly.x)) + vec3(.1, .55, .25) * pow(1. - abs(fly.y - .8), 24.) * step(.001, fly.x);
+  c += (vec3(.75, 1, .82) * exp(-d * d * .7) + vec3(.06, .85, .32) * exp(-d / 5.) * .7) * open * (mix(.06, 1.15, smoothstep(.25, .75, noise(at0 / far * 11.))) + 1.1 * tip) * mix(1., .6, smoothstep(0., .3, fly.x));
+  o = vec4(c, 1) * left;
+}`), power: P.program(PLACE, HEAD + `in vec2 p, u; uniform vec2 S, C, eye0, eye1; uniform float zoom; out vec4 o;
+float eye(vec2 e, float side) { vec2 d = (p - e) / zoom; d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .2) * .9 + exp(-abs(d.y) * .9 - abs(d.x) * .05) * .6; }
+void main() {
+  vec2 d = p - C; float far = length(max(C, S - C)), r = length(d), a = atan(d.y, d.x), on = smoothstep(.02, .3, t) * (1. - smoothstep(1.3, 2.1, t)), hit = max(0., t - ${HIT}), burst = step(.0001, hit) * exp(-hit * 3.2), charge = smoothstep(.2, ${HIT}, t) * (1. - step(.0001, hit));
+  float rays = .35 + 1.3 * pow(noise(vec2(cos(a), sin(a)) * 5. + 9.) * .6 + noise(vec2(cos(a), sin(a)) * 17. + t * 2.) * .4, 2.), z = (r - hit * far * 1.9) / (far * .05);
+  float glow = exp(-r / (far * .16)) * charge * .55 + exp(-r / (far * .42)) * burst * rays * 1.1 + exp(-z * z) * burst * .55;
+  o = vec4(vec3(.10, .95, .36) * glow + vec3(.36, 1, .5) * (eye(eye0, 1.) + eye(eye1, -1.)) * on * (.7 + .5 * charge), 0);
+}`) };
+    }
+    const { canvas, P } = glass, { gl } = P, V = look(w, h, false), zoom = w / V[2], px = (x, y) => [(x - V[0]) * zoom, (y - V[1]) * zoom], C = px(1060, 285), list = pieces(w, h, ...C), start = performance.now();
+    draw(start); const shot = P.texture(from); // drawn just now, so that it can still be read
+    from.style.display = 'none'; breaking = true; to.after(canvas);
+    const d = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.3e6 / (w * h))); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); gl.viewport(0, 0, canvas.width, canvas.height);
+    let next = 0, struck = false;
+    const step = now => {
+      const T = Math.max(0, now - start) / 1000, U = { S: [w, h], C, T, t: T };
+      if (T > LAST) return done();
+      if (T > HIT && !struck) { struck = true; const b = to.getBoundingClientRect(); tapped = { x: b.left + C[0], y: b.top + C[1], r: 0 }; for (const s of worlds) if (s.canvas === to && s.state === 'on') s.world.tap(1060, 285); } // his circle answers
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      P.use(0, shot); glass.shard(U); P.points(list, gl.TRIANGLES);
+      gl.blendFunc(gl.ONE, gl.ONE); glass.power({ ...U, R: [0, 0, w, h], V: [0, 0, w, h], T: [0, 0, 0], zoom, eye0: px(1054.6, 265.8), eye1: px(1065.4, 265.8) }); P.quad();
+      next = requestAnimationFrame(step);
+    };
+    step(start);
+    return () => { cancelAnimationFrame(next); canvas.remove(); gl.deleteTexture(shot); breaking = false; };
+  }
+  morph.shatter = shatter;
+
   // ---------- each frame ----------
   let tapped = null, going = 0, last = 0, quality = 1, slow = 0, odd = false;
   const worlds = [...document.querySelectorAll('canvas.scene')].map(canvas => ({ canvas, op: canvas.dataset.game === 'op' }));
@@ -224,10 +283,12 @@ void main() {
     s.state = 'loading';
     try {
       if (navigator.connection?.saveData) throw Error('this device saves data');
-      if (!(s.P = painter(s.canvas))) throw Error('no WebGL 2 here');
+      if (!window.WebGL2RenderingContext) throw Error('no WebGL 2 here');
       const name = s.canvas.dataset.game;
       if (!ART[name]) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: s.canvas.dataset.art, onload: ok, onerror: () => no(Error('no pictures')) })));
       s.art = Object.fromEntries(await Promise.all(Object.entries(ART[name]).map(async ([k, src]) => { const i = new Image(); i.src = src; await i.decode(); return [k, i]; })));
+      while (breaking) await new Promise(ok => setTimeout(ok, 100)); // building takes a moment, which would make the pieces stutter
+      if (!(s.P = painter(s.canvas))) throw Error('no WebGL 2 here'); // only now: from here on the canvas hides the still picture
       build(s);
     } catch (e) { s.state = 'off'; console.warn('The still picture stays:', e.message); }
   }
@@ -299,4 +360,5 @@ void main() {
   new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['class', 'data-game'] });
   calm.addEventListener('change', wake);
   wake();
+  addEventListener('load', () => { new Image().src = 'doom.webp'; }); // his still picture, ready for the first time he breaks in
 })();
