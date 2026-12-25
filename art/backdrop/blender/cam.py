@@ -13,3 +13,7 @@ def studio(e=1.0):
         l=bpy.data.lights.new(n,'SUN'); l.energy=en; l.color=c; l.angle=.1; o=bpy.data.objects.new(n,l); o.rotation_euler=r; sc.collection.objects.link(o)
 def shot(path,w=900,h=900):
     sc=bpy.context.scene; sc.render.resolution_x=w; sc.render.resolution_y=h; sc.render.filepath=path; bpy.ops.render.render(write_still=True)
+# ---- the hall's picture: W by H points, he sits at X0. Every part of the hall was measured on one reference picture, 736 points across, which lies in it from OFF to OFF+736
+W,H,X0,OFF=1740,1308,1214,842; BOX=(1034,590,360,270) # BOX: the throne's own picture: x, y, width, height
+F,CX,HOR,CAMY,CAMZ=1140,372,745,-12.0,2.27 # points for one metre at one metre; the reference's middle and horizon; where the camera stands
+def at(x,y,z): return V(((x-CX)*z/F,CAMY+z,CAMZ+(HOR-y)*z/F)) # what is seen at (x, y) of the reference, z metres from the camera

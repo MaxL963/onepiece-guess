@@ -1,0 +1,22 @@
+<body style="margin:0;background:#000"><script type="module">
+// Green fire that creeps along the gold lines of the floor, as seen from the camera: the lowest 308 points of the 1740 by 1308 hall. The lines are those of floor.json; hall.py lays the gold
+import {canvas,save,rnd,rand,reseed,noise,fbm,lerp,clamp,smooth,TAU} from './paint.js';
+const J=await(await fetch('floor.json')).json(),K=1920/1740,TOP=1000,c=canvas(1920,Math.round(308*K)),X0=1214,at=(x,z)=>[X0+x*1140/z,745+2.27*1140/z];reseed(21);
+c.fillStyle='#000';c.fillRect(0,0,c.canvas.width,c.canvas.height);c.setTransform(K,0,0,K,0,-TOP*K);c.globalCompositeOperation='lighter';c.lineCap='round';c.lineJoin='round';
+const col=(h,a)=>`rgba(${[lerp(40,196,h),lerp(225,255,h),lerp(28,70,h)].map(v=>v|0)},${a})`;
+// where it burns brightest, from the throne's middle: [x, y, size]
+const HOT=[[-239,1068,1],[-117,1100,1],[-172,1103,1.1],[16,1031,1],[-25,1031,1.2],[46,1032,1.2],[81,1062,1.2],[78,1098,1.6],[200,1090,1],[243,1114,1.5],[270,1130,1],[-257,1238,1.5],[-352,1262,1.2],[258,1238,1.7],[-150,1158,1.3],[-297,1128,1.2],[-262,1122,1.2],[308,1141,1.1],[-60,1140,.8],[0,1150,1],[2,1185,1.1],[130,1172,.8],[178,1160,.9],[345,1218,.8],[-190,1222,.8],[-420,1150,.9],[-540,1108,.8],[-470,1220,.8],[-650,1180,.7],[420,1108,.8]];
+for(const h of HOT){const x=h[0]/1140;let best=[99,h[1]];for(const [z,s] of J.diagonals)for(const q of [s,-s]){const zz=z/(1-q*x),y=745+2.27*1140/zz;if(zz<8.3&&zz>4&&Math.abs(y-h[1])<best[0])best=[Math.abs(y-h[1]),y]}for(const z of J.across){const y=745+2.27*1140/z;if(Math.abs(y-h[1])<best[0])best=[Math.abs(y-h[1]),y]}if(best[0]<26)h[1]=best[1]} // onto the nearest line
+const heat=(x,y)=>HOT.reduce((s,[a,b,k])=>s+k*Math.exp(-(((x-X0-a)/(26*k))**2)-(((y-b)/(9*k))**2)),0),fade=x=>clamp(1.25-Math.abs(x-X0-20)/640);
+const twig=(x,y,h,a)=>{c.strokeStyle=col(rnd(),a);c.lineWidth=rand(.25,.6);c.beginPath();c.moveTo(x,y);let q=x;for(let i=1;i<=4;i++){q+=rand(-1.1,1.1);c.lineTo(q,y-h*i/4)}c.stroke();if(rnd()<.35){c.beginPath();c.moveTo(x,y-h*.4);c.lineTo(x+rand(-5,5),y-h*rand(.5,.8));c.stroke()}};
+const dot=(x,y,r,a,h=rnd())=>{c.fillStyle=col(h,a);c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
+const L=[...J.diagonals.flatMap(([z,s])=>[[z,s],[z,-s]]).map(([z,s])=>t=>[t,z+s*t]),...J.across.map(z=>t=>[t,z])];
+L.forEach((f,li)=>{for(let t=-9;t<4.6;t+=.0011){const [x,z]=f(t);if(z<4.45||z>8.3)continue;const n=noise(t*2.6+li*7,li*3.1),m=noise(t*11+li*5,2),[px,py]=at(x+rand(-.022,.022),z+rand(-.03,.03)),k=clamp(.07+1.7*Math.max(0,n-.40)+.75*Math.min(1,heat(px,py)))*fade(px),near=6.2/z;
+ if(rnd()<k*.9*smooth(.40,.80,m)+.012){c.strokeStyle=col(rnd()*.9+.1,Math.pow(rnd(),2.2)*k+.05);c.lineWidth=rand(.3,.8)*near;const d=rand(.003,.022),[qx,qy]=at(x+d,f(t+d)[1]+(z-f(t)[1]));c.beginPath();c.moveTo(px,py);c.lineTo(lerp(px,qx,1),qy);c.stroke()}
+ if(rnd()<.085*k)twig(px,py,rand(1.5,8)*near*(.5+.5*Math.min(1.2,heat(px,py)))*(rnd()<.08?2:1),rand(.15,.6)*k);if(rnd()<.05*k)dot(px,py-rand(0,5),rand(.3,.8),rand(.4,1)*k)}});
+for(const [a,b,k] of HOT){const x=X0+a;for(let i=0;i<15*Math.min(k,1.2);i++){const g=(rnd()+rnd()+rnd()-1.5)*34*k,y=b+(rnd()+rnd()-1)*4*k+g*.12*(i%2?1:-1);twig(x+g,y,rand(1.5,15)*Math.min(k,1.2)*Math.exp(-((g/(9*k))**2))+1,rand(.2,.6)*fade(x));if(i%2)dot(x+g*1.4+rand(-6,6),y-rand(-4,12),rand(.3,.9),rand(.4,1)*fade(x))}}
+for(let i=0;i<1100;i++){const g=()=>rnd()+rnd()+rnd()-1.5;dot(X0+26+g()*150,1102+g()*56,rand(.25,.75),rand(.15,.9),rnd()*.6)}for(let i=0;i<800;i++){const x=X0+rand(-760,430);dot(x,rand(1020,1300),rand(.3,.8),rand(.15,.8)*fade(x))}
+// glow: near, wide, and a green light on the wet stone
+const d=canvas(c.canvas.width,c.canvas.height);d.globalCompositeOperation='lighter';for(const [b,a] of [[1.2,.45],[5,.42],[18,.8],[46,1],[46,1],[46,.8]]){d.filter=`blur(${b}px)`;d.globalAlpha=a;d.drawImage(c.canvas,0,0)}d.filter='none';d.globalAlpha=1;d.drawImage(c.canvas,0,0);
+await save('sparks.png',d.canvas);d.canvas.style.width='1440px';document.body.append(d.canvas);window.done=true;
+</script>

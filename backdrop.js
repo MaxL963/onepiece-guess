@@ -1,5 +1,5 @@
 // The living backdrop. Two worlds, painted in layers: far layers shift a little with the pointer (on a phone: as you turn it), near ones more, so the picture has depth.
-// One Piece: Sun God Nika, a black silhouette, runs before the sun through drifting clouds, which glow near him and near you. MCU: Doctor Doom on his throne; the windows light up a little as you come near, and every few seconds the lamps fail and only his eyes stay.
+// One Piece: Sun God Nika, a black silhouette, runs before the sun through drifting clouds, which glow near him and near you. MCU: Doctor Doom on his throne between two tall windows; they light up a little as you come near, green fire runs along the gold in the floor, and every few seconds the gold goes out and his eyes burn.
 // Each world is a <canvas class="scene"> that app.js moves between the pages; its pictures arrive with the script named in data-art.
 // Until then, and where WebGL is missing, style.css shows a still picture. The game works without this file.
 const ART = {};
@@ -139,12 +139,14 @@ void main() {
   }
 
   // ---------- MCU ----------
-  // The hall and the throne are two pictures, each lit four ways (left window, right window, green circle, lamps), so light can change and the throne stands free of the wall.
-  const EYES = [[1045.6, 226.9], [1057, 226.4]], HEAD_AT = [1051, 235]; // where hall.py says his eyes are (AT eyeR, eyeL), and the middle of his head
-  const THRONE = 1060, FLOOR = (x, y) => [THRONE + x * 1810 / (12 + y), 345 + 1.2 * 1810 / (12 + y)]; // from the hall's floor, in metres, to the picture
+  // The hall and the throne are two pictures, each lit four ways (left window, right window, green fire on the floor, gold), so light can change and the throne stands free of the wall.
+  const HALL = [1740, 1308], THRONE = 1214, HIM = .63; // the hall's own size, larger than the other world; where he sits; his size there
+  const EYES = [[1204.9, 683.5], [1212.1, 683.3]], HEAD_AT = [1208.5, 688]; // where hall.py says his eyes are (AT eyeR, eyeL), and the middle of his head
+  const FLOOR = (x, z) => [THRONE + x * 1140 / z, 745 + 2.27 * 1140 / z]; // from the hall's floor, in metres (z: from the camera), to the picture
+  const GOLD = [[4.66, .54], [5.54, .54], [6.2, .72], [7.2, .62]]; // the gold lines in the floor: how far away at the middle, how slanted (art/backdrop/art/floor.json)
   function doom(P, art) {
     const { gl, program, texture, use, quad, points } = P, T = Object.fromEntries(Object.entries(art).map(([k, i]) => [k, texture(i)]));
-    const MAPS = `uniform sampler2D L, R_, C, D, N, X, F; uniform vec2 lit; const vec2 W = vec2(1440, 760); const vec4 B = vec4(804, 4, 512, 480); // N: the throne's own sheet, which fills the box B
+    const MAPS = `uniform sampler2D L, R_, C, D, N, X, F; uniform vec2 lit; const vec2 W = vec2(${HALL}); const vec4 B = vec4(1034, 590, 360, 270); // N: the throne's own sheet, which fills the box B
 float map(vec2 p, float n) { vec2 v = clamp(p / W, .002, .998); return textureLod(X, vec2(v.x, (v.y + n) / 3.), 0.).r; } // how near the hall is, his outline, his outline blurred
 float near(vec2 p) { return textureLod(N, (clamp((p - B.xy) / B.zw, .04, .96) + vec2(2, 1)) / vec2(3, 2), 0.).r; } // how near the throne is
 float cut(vec2 p, float blur) { vec2 v = (p - B.xy) / B.zw; return v == clamp(v, .01, .99) ? textureLod(N, (v + vec2(1, 1)) / vec2(3, 2), blur).r : 0.; }
@@ -152,70 +154,79 @@ float cut(vec2 p, float blur) { vec2 v = (p - B.xy) / B.zw; return v == clamp(v,
     // small and soft: light shafts, his aura, mist over the floor
     const air = program(PLACE, HEAD + MAPS + `in vec2 p, u; out vec4 o;
 void main() {
-  vec2 sun = vec2(1060. - M.x * 230., 130. + M.y * 60.), v = p, w = (sun - p) * .82 / 30., s = vec2(0); float k = 1.; const vec3 Y = vec3(.3, .59, .11); v += w * hash(p + fract(t) * 61.);
-  for (int i = 0; i < 30; i++) { s += max(vec2(0), vec2(dot(textureLod(L, v / W, 3.).rgb, Y), dot(textureLod(R_, v / W, 3.).rgb, Y)) * lit - .32) * k * (1. - cut(v, 3.)); k *= .955; v += w; }
+  vec2 sun = vec2(${THRONE}. - M.x * 150., 250. + M.y * 60.), v = p, w = (sun - p) * .55 / 30., s = vec2(0); float k = 1.; const vec3 Y = vec3(.3, .59, .11); v += w * hash(p + fract(t) * 61.);
+  for (int i = 0; i < 30; i++) { s += max(vec2(0), vec2(dot(textureLod(L, v / W, 3.).rgb, Y), dot(textureLod(R_, v / W, 3.).rgb, Y)) * lit - .30) * k * (1. - cut(v, 3.)); k *= .955; v += w; }
   // his aura: smoke that climbs off him in tongues, thinner the higher it gets
-  float n = fbm(vec2(p.x * .011, p.y * .008 + t * .55)), n2 = fbm(vec2(p.x * .030 + n * 3., p.y * .0095 + t * 1.05)), a = 0.;
-  for (int i = 0; i < 10; i++) { float h = float(i) / 9.; a = max(a, map(p + vec2((n - .5) * 120. * h + sin(p.y * .02 + t * 1.7 + n * 4.) * 12. * h, h * 170.), 2.) * (1. - h * .85)); }
-  a = smoothstep(.10, .62, a * (.12 + 1.7 * n2 * n2 + .25 * n)) * smoothstep(640., 470., p.y);
-  float mist = smoothstep(500., 650., p.y + (n - .5) * 90.) * smoothstep(.34, .75, fbm(p * vec2(.0045, .013) + vec2(t * .035, -t * .02)));
-  o = vec4(s.x * .125, a, mist, s.y * .125);
+  float n = fbm(vec2(p.x * .017, p.y * .013 + t * .55)), n2 = fbm(vec2(p.x * .048 + n * 3., p.y * .015 + t * 1.05)), a = 0.;
+  for (int i = 0; i < 10; i++) { float h = float(i) / 9.; a = max(a, map(p + vec2((n - .5) * 76. * h + sin(p.y * .03 + t * 1.7 + n * 4.) * 8. * h, h * 107.), 2.) * (1. - h * .85)); }
+  a = smoothstep(.10, .62, a * (.12 + 1.7 * n2 * n2 + .25 * n)) * smoothstep(900., 830., p.y);
+  float mist = smoothstep(960., 1110., p.y + (n - .5) * 90.) * smoothstep(.34, .75, fbm(p * vec2(.0045, .013) + vec2(t * .035, -t * .02)));
+  vec2 r = p - sun; float beam = .45 + 1.1 * noise(vec2(atan(r.y, r.x) * 13. + t * .06, t * .09)) * (.55 + .9 * fbm(p * .009 + vec2(t * .05, -t * .03))); // the shafts are streaked, and dust drifts through them
+  o = vec4(s.x * .15 * beam, a, mist, s.y * .15 * beam);
 }`);
     const hall = program(PLACE, HEAD + MAPS + `in vec2 p, u; uniform vec4 V; uniform float power, lamp, gaze; out vec4 o;
 vec3 open(sampler2D s, vec2 v, float soft, float most) { return pow(textureLod(s, v, soft).rgb, vec3(2.4)) * most; }
-float eye(vec2 e, float side) { vec2 d = p - e; d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .30) * .85 + exp(-abs(d.y) * 1.1 - abs(d.x) * .085) * .30 * gaze; }
+float eye(vec2 e, float side) { vec2 d = (p - e) / ${HIM}; d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .30) * .85 + exp(-abs(d.y) * 1.1 - abs(d.x) * .085) * .30 * gaze; }
 void main() {
-  vec2 go = M * vec2(58, 30), v = p, q = p; for (int i = 0; i < 5; i++) { v = p + go * (map(v, 0.) - .427); q = p + go * (near(q) - .427); } // he stays; what is behind and before him shifts
-  vec2 e = clamp(v / W, .002, .998), f = vec2((v.x - 1060.) / 1810., 1.) * 2172. / max(v.y - 345., 1.) - vec2(0, 7.95); // this point of the floor, from the middle of the circle
-  float turn = atan(f.y, f.x), wave = ring(p), chase = mix(1., .62 + .75 * pow(.5 + .5 * cos(turn - t * .7), 5.) + .55 * pow(.5 + .5 * cos(turn * 2. + t * .45), 9.), smoothstep(548., 562., v.y));
-  float grain = length(dFdx(p)), far = log2(grain * 1.333) - .2, close = log2(grain * 1.75) - .2; // how many points of each picture fall on one point of the screen
-  float creep = length((p - vec2(1060, 390)) / vec2(420, 340)) + (fbm(p * .0065 + vec2(t * .05, -t * .035)) - .5) * 1.1, dark = mix(.03, 1., smoothstep(1.25, .30, creep)); // darkness creeps in from all sides
-  dark = max(dark, .75 * exp(-dot(p - at, p - at) / 26000.)); // but draws back from you, as from a weak torch
-  float fall = clamp((p.y - 468.) / 292., 0., 1.); // his shadow, thrown over the steps and the floor toward you
-  float thrown = 1. - .94 * map(vec2(1060. + (p.x - 1060. + (fbm(vec2(p.y * .02, t * .4)) - .5) * 26. * fall) / (1. + fall * 1.9), 456. - 226. * pow(fall, .8)), fall > .35 ? 2. : 1.) * smoothstep(466., 482., p.y) * (1. - .25 * fall); dark *= thrown;
-  vec3 c = (open(L, e, far, 4.) * lit.x + open(R_, e, far, 4.) * lit.y + open(D, e, far, 2.) * lamp) * dark + open(C, e, far, 2.) * power * (chase + wave * 3.) * mix(.35, 1., dark) * mix(.25, 1., thrown);
-  c += vec3(.003, .034, .014) * power * exp(-dot(f, f) * .32) * smoothstep(545., 575., v.y) * thrown * thrown; // the circle lights the floor, so that his shadow shows
+  vec2 go = M * vec2(66, 34), v = p, q = p; for (int i = 0; i < 5; i++) { v = p + go * (map(v, 0.) - .27); q = p + go * (near(q) - .27); } // he stays; what is behind and before him shifts
+  vec2 e = clamp(v / W, .002, .998), f = vec2((v.x - ${THRONE}.) / 1140., 1.) * 2588. / max(v.y - 745., 1.); // this point of the floor, in metres
+  float wave = ring(p), fire = mix(.7 + .6 * noise(vec2(t * 2.6, v.x * .006)), .35 + 1.5 * smoothstep(.25, .8, noise(f * 1.7 + vec2(t * .22, -t * .3))) * (.7 + .6 * noise(f * 14. + t * 1.3)), smoothstep(1010., 1030., v.y)); // the green fire runs along the lines
+  float grain = length(dFdx(p)), far = log2(grain * 1.103) - .2, close = log2(grain * 2.4) - .2; // how many points of each picture fall on one point of the screen
+  float creep = length((p - vec2(${THRONE}, 640)) / vec2(760, 980)) + (fbm(p * .005 + vec2(t * .05, -t * .035)) - .5) * .75, dark = mix(.07, 1., smoothstep(1.08, .38, creep)); // darkness creeps in from all sides
+  float torch = exp(-dot(p - at, p - at) / 48000.), shade = 0.; for (int i = 1; i < 11; i++) shade = max(shade, cut(mix(p, at, (float(i) - hash(p) * .5) / 11.), 3.5)); // you carry a light: the throne and he throw their shadow away from it
+  shade = max(shade * torch, .45 * cut(p - vec2(0, 8), 4.) * smoothstep(850., 800., p.y)); dark = max(dark, .9 * torch); // the dark draws back from it
+  vec2 sky = .50 + .85 * vec2(noise(vec2(p.x * .0045 - t * .13, p.y * .0018 + t * .03)), noise(vec2(p.x * .0045 - t * .13 + 9., p.y * .0018 + t * .03))), sun = lit * sky; // clouds pass behind the glass, so the light on the floor passes too
+  vec3 c = (open(L, e, far, 3.) * sun.x + open(R_, e, far, 3.) * sun.y + open(D, e, far, 2.) * (lamp + .7 * torch * (1. - shade))) * dark * (1. - .6 * shade) + open(C, e, far, 2.) * power * (fire + wave * 3.) * mix(.5, 1., dark);
+  if (v.y > 1110.) { // the polished floor mirrors the windows, and the mirror moves like water
+    float w = noise(vec2(f.x * 6. + t * .12, f.y * 11. - t * .55)) - .5, wet = smoothstep(.30, .72, noise(f * 1.4 + 3.)) * smoothstep(1110., 1160., v.y); vec2 m = vec2(v.x + w * 34., 1794. - v.y + w * 46.);
+    c += (open(L, m / W, 2.6, 3.) * sun.x + open(R_, m / W, 2.6, 3.) * sun.y + open(D, m / W, 2.6, 2.) * lamp) * (1. - cut(vec2(m.x, m.y + 107.), 3.)) * wet * .15 * mix(.4, 1., dark);
+  }
   vec2 s = (q - B.xy) / B.zw, k = 1. / vec2(3, 2); vec4 a = texture(F, (p - V.xy) / V.zw * vec2(1, -1) + vec2(0, 1)); float him = map(q, 1.);
   if (s == clamp(s, .004, .996)) c = c * (1. - textureLod(N, (s + vec2(1, 1)) * k, close).r) + open(N, s * k, close, 3.) * lit.x + open(N, (s + vec2(1, 0)) * k, close, 3.) * lit.y + open(N, (s + vec2(2, 0)) * k, close, 2.) * power * (1. + wave * 2.) + open(N, (s + vec2(0, 1)) * k, close, 3.) * lamp;
-  c = mix(c, c * vec3(.16, .55, .26), a.g * .75 * (1. - him)) + vec3(.05, .95, .28) * a.g * (.12 + .40 * power) * mix(1., .10, him); // smoke dims what is behind it, and glows
-  c += (vec3(.72, 1, .50) * a.r * a.r + vec3(1, .82, .42) * a.a * a.a) * .80 * (.7 + .3 * him) + vec3(.05, .42, .20) * a.b * (.03 + .06 * power) * (.25 + .75 * dark) + vec3(.05, .7, .25) * wave * .10;
+  c = mix(c, c * vec3(.45, .75, .50), a.g * .22 * (1. - him)) + vec3(.08, .90, .24) * a.g * (.01 + .04 * power) * mix(1., .10, him); // a thin smoke dims what is behind it, and glows
+  c += vec3(1, .80, .34) * (a.r * a.r * sky.x + a.a * a.a * sky.y) * .95 * (.6 + .4 * him) + vec3(.10, .42, .14) * a.b * (.02 + .04 * power) * (.25 + .75 * dark) + vec3(.12, .7, .16) * wave * .10;
   c += vec3(.36, 1, .50) * (eye(vec2(${EYES[0]}), 1.) + eye(vec2(${EYES[1]}), -1.)) * (.42 + .75 * gaze);
-  c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (hash(p * 3.7 + fract(t) * 91.) - .5) / 96., 1);
+  c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)); c = mix(c, c * c * (3. - 2. * c), .38); // deeper darks, brighter lights
+  o = vec4(c + (hash(p * 3.7 + fract(t) * 91.) - .5) / 96., 1);
 }`);
-    const light = program(SPOT, LIGHT), small = gl.createTexture(), frame = gl.createFramebuffer(); let w0 = 0, h0 = 0, left = .1, right = .1, gaze = .4;
-    const motes = Array.from({ length: 70 }, () => ({ age: 9, life: 0 })), glow = Array.from({ length: 34 }, (_, i) => ({ a: rand(0, TAU), r: [2.05, 1.86, 1.28, .82][i % 4], s: rand(0, TAU), v: rand(.7, 1.9) }));
+    const light = program(SPOT, LIGHT), small = gl.createTexture(), frame = gl.createFramebuffer(); let w0 = 0, h0 = 0, left = .8, right = .8, gaze = .4;
+    const motes = Array.from({ length: 70 }, () => ({ age: 9, life: 0 })), glints = Array.from({ length: 46 }, (_, i) => { const [z, k] = GOLD[i % 4], x = rand(-2.6, 2), at = z + k * x * (i & 8 ? 1 : -1); return { x, z: at, s: rand(0, TAU), v: rand(.7, 1.9) }; }).filter(g => g.z > 4.6 && g.z < 8.4), dust = Array.from({ length: 54 }, (_, i) => ({ x: (i & 1 ? 1 : -1) * rand(70, 400), y: rand(120, 900), s: rand(0, TAU), v: rand(4, 13), r: rand(3, 7.5) }));
     return {
       tap() { motes.forEach(m => { m.rush = 1; }); },
       draw(s) {
         const { t, dt, V, M, px, w, h } = s, near = (x, y, r) => Math.exp(-(((s.at[0] - x) ** 2 + (s.at[1] - y) ** 2) / r ** 2)), follow = (a, b, k) => dt ? a + (b - a) * Math.min(1, dt * k) : b;
-        const z = t % 11, fail = clamp((z - 8.2) / .5) * clamp((10.4 - z) / .8), cloud = (1 - .8 * fail) * .92 + .08 * Math.sin(t * .9) * Math.sin(t * .37 + 1), wave = s.tap[2] >= 0 ? Math.exp(-s.tap[2] / 420) : 0;
-        left = follow(left, .05 + .17 * near(880, 200, 260), 3); right = follow(right, .05 + .17 * near(1240, 200, 260), 3); gaze = follow(gaze, .35 + .65 * near(...HEAD_AT, 190), 3);
+        const z = t % 11, fail = clamp((z - 8.2) / .5) * clamp((10.4 - z) / .8), cloud = (1 - .4 * fail) * .94 + .06 * Math.sin(t * .9) * Math.sin(t * .37 + 1), wave = s.tap[2] >= 0 ? Math.exp(-s.tap[2] / 420) : 0;
+        left = follow(left, .85 + .4 * near(THRONE - 155, 380, 260), 3); right = follow(right, .85 + .4 * near(THRONE + 155, 380, 260), 3); gaze = follow(gaze, .35 + .65 * near(...HEAD_AT, 150), 3);
         const breath = .5 + .5 * Math.sin(t * 1.15), power = .62 + .42 * breath * breath + wave * .8, U = { V, M, at: s.at, tap: s.tap, t, T: [0, 0, 0], R: V, lit: [left * cloud, right * cloud] };
         const sw = Math.max(160, w >> 2), sh = Math.max(90, h >> 2), maps = f => ['L', 'R_', 'C', 'D', 'N', 'X', 'F'].forEach((n, i) => gl.uniform1i(f(n), i));
         [T.left, T.right, T.rune, T.lamp, T.him, T.aux].forEach((x, i) => use(i, x)); gl.disable(gl.BLEND);
         use(6, small); if (sw !== w0 || sh !== h0) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w0 = sw, h0 = sh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); }
         use(6, null); gl.bindFramebuffer(gl.FRAMEBUFFER, frame); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, small, 0); gl.viewport(0, 0, sw, sh); maps(air(U)); quad();
-        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); use(6, small); maps(hall({ ...U, power, lamp: .5 * (1 - fail * (.88 + .1 * Math.sin(t * 9))) * (1 + .05 * Math.sin(t * 7.3) + .05 * Math.sin(t * 11.9 + 2)), gaze: gaze * (.9 + .1 * Math.sin(t * 3)) + .5 * fail })); quad();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); use(6, small); maps(hall({ ...U, power, lamp: .62 * (1 - fail * (.88 + .1 * Math.sin(t * 9))) * (1 + .05 * Math.sin(t * 7.3) + .05 * Math.sin(t * 11.9 + 2)), gaze: gaze * (.9 + .1 * Math.sin(t * 3)) + .5 * fail })); quad();
         // what he gathers: sparks leave the circle, rise, and drift to him
         const list = motes.flatMap(m => {
           m.age += dt * (m.rush ? 1.7 : 1);
-          if (m.age > m.life) { const a = rand(0, TAU), r = rand(.9, 2.2); [m.x, m.y] = FLOOR(Math.cos(a) * r, Math.min(-1.75, -4.05 + Math.sin(a) * r)); m.x0 = m.x; m.y0 = m.y; m.age = dt ? 0 : rand(0, 4); m.life = rand(3.2, 7); m.s = rand(0, TAU); m.r = rand(4, 11); m.rush = 0; }
-          const u = m.age / m.life, e = u * u * (3 - 2 * u), sway = Math.sin(m.s + t * 1.3) * 26 * (1 - u), x = m.x0 + (THRONE + Math.sin(m.s) * 46 - m.x0) * e * .92 + sway, y = m.y0 + (352 + Math.cos(m.s * 3) * 70 - m.y0) * (u * .35 + e * .65);
-          return [[x - M[0] * 14 * (1 - u), y - M[1] * 8 * (1 - u), m.r * (1.15 - u * .5), 0, .30, 1, .45, Math.sin(Math.PI * Math.min(1, u * 1.02)) * (.55 + .45 * Math.sin(t * 5 + m.s * 7)) * .9]];
+          if (m.age > m.life) { const [z, k] = GOLD[Math.random() * 4 | 0], x = rand(-1.9, 1.9); [m.x0, m.y0] = FLOOR(x, clamp(z + k * x * (Math.random() < .5 ? 1 : -1), 4.9, 9)); m.age = dt ? 0 : rand(0, 4); m.life = rand(3.2, 7); m.s = rand(0, TAU); m.r = rand(3, 8); m.rush = 0; }
+          const u = m.age / m.life, e = u * u * (3 - 2 * u), sway = Math.sin(m.s + t * 1.3) * 22 * (1 - u), x = m.x0 + (THRONE + Math.sin(m.s) * 30 - m.x0) * e * .92 + sway, y = m.y0 + (760 + Math.cos(m.s * 3) * 44 - m.y0) * (u * .35 + e * .65);
+          return [[x - M[0] * 14 * (1 - u), y - M[1] * 8 * (1 - u), m.r * (1.15 - u * .5), 0, .50, 1, .26, Math.sin(Math.PI * Math.min(1, u * 1.02)) * (.55 + .45 * Math.sin(t * 5 + m.s * 7)) * .8]];
         });
-        for (const g of glow) { const [x, y] = FLOOR(Math.cos(g.a + t * .02) * g.r, -4.05 + Math.sin(g.a + t * .02) * g.r), k = Math.max(0, Math.sin(t * g.v + g.s)) ** 10, z = 1 / (12 - 4.05 + Math.sin(g.a) * g.r), d = (z - 1 / 30) / .1229 - .427; if (k > .02 || !dt) list.push([x - M[0] * 58 * d, y - M[1] * 30 * d, 26 + 20 * k, 0, .25, 1, .42, dt ? k * .8 : .3]); } // and the circle itself glints
+        for (const g of glints) { const [x, y] = FLOOR(g.x, g.z), k = Math.max(0, Math.sin(t * g.v + g.s)) ** 10, d = (1 / g.z - 1 / 30) / .1939 - .27; if (k > .02 || !dt) list.push([x - M[0] * 66 * d, y - M[1] * 34 * d, 16 + 16 * k, 0, .50, 1, .22, dt ? k * .75 : .2]); } // and the lines in the floor glint
+        for (const d of dust) { const y = 120 + (d.y + t * d.v) % 780, k = Math.sin((y - 120) / 780 * Math.PI) * (.35 + .65 * Math.max(0, Math.sin(t * .7 + d.s * 5))) * (d.x < 0 ? left : right) * cloud; list.push([THRONE + d.x + Math.sin(t * .22 + d.s) * 34 - M[0] * 20, y - M[1] * 10, d.r, 0, 1, .80, .40, k * .42]); } // gold dust sinks through the light
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); light({ V, px }); points(list);
       },
     };
   }
 
-  // ---------- which part of the 1440 by 760 world a canvas shows ----------
-  function look(w, h, op) {
-    const a = w / h; let vh = Math.min(760, (op ? 1440 : 1412) / a);
-    if (w < 760 && a > 1) vh = op ? 640 : 540; // phones: come closer
-    if (op && a > 2.45) vh *= Math.min(1.56, a / 2.45); // a low banner: step back, so that he still fits
-    const vw = vh * a, menu = Math.max(0, w / 2 - 660) + 520, mid = w < 760 ? .5 : Math.min(.8, (menu + w) / 2 / w), x = 1060 - vw * mid, y = (op ? 400 : w < 760 && a > 1 ? 352 : 385) - vh * .5; // he stands in the middle of what the menu leaves free; on phones Doom sits lower, so that the buttons do not cover his hood
-    return op ? [x, y, vw, vh] : [clamp(x, 14, 1426 - vw), clamp(y, 6, 754 - vh), vw, vh];
+  // ---------- which part of its world a canvas shows ----------
+  function look(w, h, op) { // One Piece is 1440 by 760; the hall is larger, and a tall screen sees it from vault to floor
+    const a = w / h, small = w < 760 && a > 1, menu = Math.max(0, w / 2 - 660) + 520, mid = w < 760 ? .5 : Math.min(.8, (menu + w) / 2 / w); // he stands in the middle of what the menu leaves free
+    if (!op) {
+      const [W, H] = HALL, more = 420, vh = Math.min(H - 12, (W - 28 + more) / a, small ? 470 : 900 * Math.max(1, 1 / a)), vw = vh * a; // more: how far past its dark left end a wide screen may see, under the menu
+      return [clamp(THRONE - vw * mid, 14 - more, W - 14 - vw), clamp((small ? 700 : 745) - vh / 2, 6, H - 6 - vh), vw, vh];
+    }
+    let vh = small ? 640 : Math.min(760, 1440 / a); // phones: come closer
+    if (a > 2.45) vh *= Math.min(1.56, a / 2.45); // a low banner: step back, so that he still fits
+    return [1060 - vh * a * mid, 400 - vh / 2, vh * a, vh];
   }
 
   // ---------- one world gives way to the other ----------
@@ -265,7 +276,7 @@ void main() {
   c += (vec3(.75, 1, .82) * exp(-d * d * .7) + vec3(.06, .85, .32) * exp(-d / 5.) * .7) * open * (mix(.06, 1.15, smoothstep(.25, .75, noise(at0 / far * 11.))) + 1.1 * tip) * mix(1., .6, smoothstep(0., .3, fly.x));
   o = vec4(c, 1) * left;
 }`), power: P.program(PLACE, HEAD + `in vec2 p, u; uniform vec2 S, C, eye0, eye1; uniform float zoom; out vec4 o;
-float eye(vec2 e, float side) { vec2 d = (p - e) / zoom; d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .2) * .9 + exp(-abs(d.y) * .9 - abs(d.x) * .05) * .6; }
+float eye(vec2 e, float side) { vec2 d = (p - e) / (zoom * ${HIM}); d = vec2(d.x + d.y * side * .28, d.y - d.x * side * .28); float l = length(d); return exp(-dot(d * vec2(.55, 1.5), d * vec2(.55, 1.5)) * .55) * 3.2 + exp(-l * .2) * .9 + exp(-abs(d.y) * .9 - abs(d.x) * .05) * .6; }
 void main() {
   vec2 d = p - C; float far = length(max(C, S - C)), r = length(d), a = atan(d.y, d.x), on = smoothstep(.02, .3, t) * (1. - smoothstep(1.3, 2.1, t)), hit = max(0., t - ${HIT}), burst = step(.0001, hit) * exp(-hit * 3.2), charge = smoothstep(.2, ${HIT}, t) * (1. - step(.0001, hit));
   float rays = .35 + 1.3 * pow(noise(vec2(cos(a), sin(a)) * 5. + 9.) * .6 + noise(vec2(cos(a), sin(a)) * 17. + t * 2.) * .4, 2.), z = (r - hit * far * 1.9) / (far * .05);
@@ -326,13 +337,13 @@ void main() {
       const c = s.canvas, cw = c.clientWidth, ch = c.clientHeight; if (!cw || !ch || c.classList.contains('off')) continue;
       const V = look(cw, ch, s.op);
       if (!s.state) load(s);
-      if (s.state !== 'on') { const p = s.op ? [50, 20, 1440] : [14, 8.8, 1412], k = cw / V[2]; c.style.background = `${(p[0] - V[0]) * k}px ${(p[1] - V[1]) * k}px / ${p[2] * k}px auto no-repeat ${getComputedStyle(c).backgroundImage} var(--navy)`; continue; } // the still picture shows the same part, so nothing jumps
+      if (s.state !== 'on') { const p = s.op ? [50, 20, 1440] : [14, 6, HALL[0] - 28], k = cw / V[2]; c.style.background = `${(p[0] - V[0]) * k}px ${(p[1] - V[1]) * k}px / ${p[2] * k}px auto no-repeat ${getComputedStyle(c).backgroundImage} var(--navy)`; continue; } // the still picture shows the same part, so nothing jumps
       if (s.P.gl.isContextLost()) continue;
       const dim = c.parentElement.id === 'back'; if (dim && odd && dt) continue; // behind the game: half as often, half as fine
       const d = Math.min((devicePixelRatio || 1), 1.5, Math.sqrt(2.3e6 / (cw * ch))) * quality * (dim ? .6 : 1), w = Math.round(cw * d), h = Math.round(ch * d), b = c.getBoundingClientRect(), into = (x, y) => [V[0] + (x - b.left) / b.width * V[2], V[1] + (y - b.top) / b.height * V[3]];
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       s.P.gl.viewport(0, 0, w, h);
-      s.world.draw({ t, dt: dim ? dt * 2 : dt, w, h, V, px: w / V[2], M: dt ? [clamp(at.x / innerWidth * 2 - 1, -1) * REACH[0], clamp(at.y / innerHeight * 2 - 1, -1) * REACH[1]] : [0, 0], at: dt ? into(at.x, at.y) : [1060, 220], tap: tapped && dt ? [...into(tapped.x, tapped.y), tapped.r] : [0, 0, -1] });
+      s.world.draw({ t, dt: dim ? dt * 2 : dt, w, h, V, px: w / V[2], M: dt ? [clamp(at.x / innerWidth * 2 - 1, -1) * REACH[0], clamp(at.y / innerHeight * 2 - 1, -1) * REACH[1]] : [0, 0], at: dt ? into(at.x, at.y) : s.op ? [1060, 220] : [THRONE, 560], tap: tapped && dt ? [...into(tapped.x, tapped.y), tapped.r] : [0, 0, -1] });
     }
   }
   function loop(now) {
@@ -383,5 +394,5 @@ void main() {
   new MutationObserver(wake).observe(root, { attributes: true, attributeFilter: ['class', 'data-game'] });
   calm.addEventListener('change', wake);
   wake();
-  addEventListener('load', () => { for (const f of ['doom.webp', 'nika.webp']) new Image().src = f; }); // the still pictures, ready for the first swap
+  addEventListener('load', () => { for (const f of ['doom.webp?v=fa449944', 'nika.webp?v=fc6e9a01']) new Image().src = f; }); // the still pictures, ready for the first swap
 })();

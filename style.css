@@ -106,12 +106,11 @@ button, input { font: inherit; color: inherit; }
 /* The living backdrop (backdrop.js). Until it runs, and without WebGL, a still picture of the same scene */
 .scene { background: 74% 52% / cover no-repeat; }
 svg.scene > * { display: none; } /* a page saved before this one still draws its old scene */
-.scene[data-game=op] { background-image: url(nika.webp); } .scene[data-game=mcu] { background-image: url(doom.webp); }
+.scene[data-game=op] { background-image: url(nika.webp?v=fc6e9a01); } .scene[data-game=mcu] { background-image: url(doom.webp?v=fa449944); background-position: 71% 55%; }
 .hero { --menu: max(0px, 50% - 660px); }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(to top, var(--navy), transparent 76px), linear-gradient(to right, color-mix(in srgb, var(--navy) 86%, transparent) calc(var(--menu) + 330px), transparent calc(var(--menu) + 760px)); } /* keeps the words readable */
 .menu { z-index: 2; }
 #back { position: fixed; inset: 0; z-index: -1; overflow: hidden; opacity: .15; }
-[data-game=mcu] #back { opacity: .2; } /* a darker picture */
 .menu { position: relative; width: 100%; max-width: var(--wide); margin: auto; padding: var(--s6) var(--s5); }
 .menu > * { max-width: 480px; }
 .games { display: flex; gap: var(--s1); margin-bottom: var(--s5); }
