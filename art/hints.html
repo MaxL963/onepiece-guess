@@ -6,6 +6,7 @@
 // The file name carries a fingerprint of the characters, so a sheet made for others is never used (test.cjs checks that it is there).
 // After the characters changed, from the project folder (needs Microsoft Edge), then move out/hint-*.webp here and delete the old ones:
 //   mkdir out; node art/backdrop/art/bench.mjs art/hints.html g=op 600; node art/backdrop/art/bench.mjs art/hints.html g=mcu 600
+// Three pictures at a time and no faster: the picture host blocks whoever asks for too many.
 const g = new URLSearchParams(location.search).get('g'), chars = g === 'op' ? CHARS : MCU.CHARS, N = 12, cols = Math.ceil(Math.sqrt(chars.length));
 const c = document.createElement('canvas'); c.width = cols * N; c.height = Math.ceil(chars.length / cols) * N;
 const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#444'; x.fillRect(0, 0, c.width, c.height);
@@ -21,7 +22,7 @@ async function worker() {
     if (i % 500 === 0) console.log(i);
   }
 }
-await Promise.all(Array.from({ length: 8 }, worker));
+await Promise.all(Array.from({ length: 3 }, worker));
 console.log(chars.length, 'characters,', bad.length, 'without a picture:', bad.slice(0, 20).join('; '));
 await fetch(`/save/hint-${g}-${faceOrder(chars)}.webp`, { method: 'POST', body: await new Promise(r => c.toBlob(r, 'image/webp', .92)) });
 document.body.append(c); c.style.width = '900px'; window.done = true;

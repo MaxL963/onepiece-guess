@@ -447,7 +447,7 @@ function startMinute() {
   if (s?.code !== room.code || s.n !== r.n) s = null;
   if ($('ask').open) $('ask').close('');
   mode = 'room'; roundNo = r.n; answer = null; guesses = []; opened = []; over = ''; told = !!s?.told;
-  quiz = { list: lineup(inLevel(room.tree.level), room.tree.made, r.turn), i: s?.i || 0, right: s?.right || [], wrong: s?.wrong || 0, time: lasts(r), end: r.at + READY + lasts(r), live: false };
+  quiz = { list: lineup(inLevel(room.tree.level), room.tree.made, r.turn), i: s?.i || 0, right: s?.right || [], wrong: s?.wrong || 0, pics: new Map(), time: lasts(r), end: r.at + READY + lasts(r), live: false };
   $('roomTime').querySelector(`[value="${quiz.time / 1000}"]`).checked = true;
   $('play').classList.remove('lobby'); $('play').classList.add('timed');
   $('room').hidden = $('minute').hidden = false;
@@ -455,17 +455,27 @@ function startMinute() {
   $('pTitle').textContent = tr('Room {0}', room.code); say(tr('Who is this?'));
   $('mName').value = ''; $('mSay').textContent = ''; $('mPic').replaceChildren();
   $('mName').disabled = $('mSkip').disabled = true;
-  quiz.list.slice(quiz.i, quiz.i + 3).forEach(c => face(c, 420, 'eager')); // loads ahead
+  loadAhead();
   drawRoom(true); tick();
+}
+// A picture's address holds the name. So pictures load in mixed-up groups, long before their turn, and the page shows only their points.
+// If the picture host refuses to let a script read one, it is shown the plain way: better a picture that can be looked up than none.
+function loadAhead() {
+  const at = n => quiz.list[n % quiz.list.length], pics = quiz.pics;
+  if (pics.has(at(quiz.i + 4))) return;
+  const group = Array.from({ length: 12 }, (_, k) => at(quiz.i + k)).filter(c => !pics.has(c));
+  shuffled(group, Math.floor(Math.random() * 1e9)).forEach(c => pics.set(c, fetch(c.img.replace('/160', '/420'), { referrerPolicy: 'no-referrer' }).then(r => r.ok ? r.blob() : Promise.reject()).catch(() => { face(c, 420, 'eager'); })));
 }
 function nextPicture() {
   const c = quiz.list[quiz.i % quiz.list.length];
-  const pic = face(c, 420, 'eager');
-  pic.alt = tr('Who is this?');
+  const pic = el('canvas', { className: 'face' });
+  pic.setAttribute('role', 'img'); pic.setAttribute('aria-label', tr('Who is this?'));
+  loadAhead();
+  quiz.pics.get(c).then(createImageBitmap).then(p => { pic.width = p.width; pic.height = p.height; pic.getContext('2d').drawImage(p, 0, 0); })
+    .catch(() => { const plain = face(c, 420, 'eager'); plain.alt = tr('Who is this?'); pic.replaceWith(plain); });
   $('mPic').replaceChildren(pic);
   $('mCount').textContent = plural(quiz.right.length, 'name');
   $('mName').value = '';
-  face(quiz.list[(quiz.i + 2) % quiz.list.length], 420, 'eager');
 }
 function tick() {
   if (!quiz || over || !room.tree) return;

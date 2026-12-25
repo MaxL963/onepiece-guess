@@ -269,7 +269,7 @@ label.opt { cursor: pointer; }
 .timed > * + * { margin-top: var(--s4); }
 .minute { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--s5); align-items: center; }
 .minute .photo { width: 100%; height: 300px; margin: 0; border-radius: var(--r); }
-.minute .photo .face { border-radius: 0; object-fit: contain; object-position: center; } /* the whole picture: a cropped one can hide the face */
+.minute .photo .face { width: 100%; height: 100%; border-radius: 0; object-fit: contain; object-position: center; } /* the whole picture: a cropped one can hide the face */
 .clock { display: flex; align-items: baseline; gap: var(--s4); margin-bottom: var(--s3); font-weight: 700; font-size: var(--t-l); }
 .clock b { min-width: 2ch; font: 400 3.6rem/1 var(--display); }
 .clock .soon { color: var(--cyan); } .clock .last { color: var(--alert); }
