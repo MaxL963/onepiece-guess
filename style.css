@@ -9,12 +9,12 @@
 
 /* ---------- Tokens ---------- */
 :root {
-  /* color */
-  --navy: #0a2238; --ocean: #0d3358; --raised: #164468; --line: #2c628c;
-  --cyan: #62cfe3; --gold: #f0b93a; --gold-hi: #ffd15c;
-  --sand: #e9d6aa; --sand-lo: #cdb47c; --ink: #2b1d10; --ink-soft: #5c4325;
-  --white: #f4f1e8; --gray: #b3c2cf; --alert: #ff9a85;
-  --hit: #17794f; --near: #8d5d06; --miss: #1c3f5f;
+  /* color. One Piece: Nika. The black of his shape, clouds at dusk, gold and orange of the sun */
+  --navy: #0d0b14; --ocean: #1b1723; --raised: #372e3a; --line: #6b5d66;
+  --cyan: #ffa552; --gold: #ffcb3d; --gold-hi: #ffe07e;
+  --sand: #efdaa6; --sand-lo: #cdb47c; --ink: #1c120a; --ink-soft: #5c4325;
+  --white: #f4f1e8; --gray: #c5b9bd; --alert: #ff918c;
+  --hit: #17794f; --near: #8d5d06; --miss: #403a48;
   /* type */
   --display: "Dela Gothic One", "Kanit Thai", "Arial Black", sans-serif;
   --text: Barlow, "Kanit Thai", "Leelawadee UI", Thonburi, system-ui, sans-serif;
@@ -23,32 +23,33 @@
   /* space */
   --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.25rem; --s7: 3.5rem;
   /* shape, depth, motion, layers, widths */
-  --r: 3px; --lift: 0 14px 34px #03101dcc;
+  --r: 3px; --lift: 0 14px 34px #000c;
   --fast: .14s ease-out; --slow: .4s cubic-bezier(.2, .8, .3, 1);
   --z-cols: 2; --z-finder: 5; --z-nav: 10;
   --wide: 1320px; --nav-h: 64px;
 }
-/* MCU: same shapes, colors of a hall at night */
+/* MCU: Doctor Doom. A hall in black and green, the green of his runes, the gold of his clasps, plates of iron */
 [data-game=mcu] {
-  --navy: #17122b; --ocean: #231b45; --raised: #3a2d68; --line: #5f4f9c;
-  --cyan: #9ad4ff; --gold: #ff8463; --gold-hi: #ff9d82;
-  --sand: #dcdeee; --sand-lo: #aeb3d2; --ink: #17122b; --ink-soft: #484268;
-  --gray: #c0b9da; --miss: #342a5e; --lift: 0 14px 34px #0a0718cc;
+  --navy: #0a110e; --ocean: #14201b; --raised: #263a31; --line: #50635b;
+  --cyan: #e2bf6e; --gold: #3fd483; --gold-hi: #6fe8a5;
+  --sand: #cdd4cf; --sand-lo: #98a49d; --ink: #0a130f; --ink-soft: #37463e;
+  --gray: #b0beb6; --miss: #3a4144;
 }
+[data-game=mcu] :is(.poster, #fJoin) { clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px); } /* iron plate, not torn paper */
 /* Switching games: every color blends while morph.js opens the other scene. Declared as colors so browsers can blend them. */
-@property --navy { syntax: "<color>"; inherits: true; initial-value: #0a2238; }
-@property --ocean { syntax: "<color>"; inherits: true; initial-value: #0d3358; }
-@property --raised { syntax: "<color>"; inherits: true; initial-value: #164468; }
-@property --line { syntax: "<color>"; inherits: true; initial-value: #2c628c; }
-@property --cyan { syntax: "<color>"; inherits: true; initial-value: #62cfe3; }
-@property --gold { syntax: "<color>"; inherits: true; initial-value: #f0b93a; }
-@property --gold-hi { syntax: "<color>"; inherits: true; initial-value: #ffd15c; }
-@property --sand { syntax: "<color>"; inherits: true; initial-value: #e9d6aa; }
+@property --navy { syntax: "<color>"; inherits: true; initial-value: #0d0b14; }
+@property --ocean { syntax: "<color>"; inherits: true; initial-value: #1b1723; }
+@property --raised { syntax: "<color>"; inherits: true; initial-value: #372e3a; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #6b5d66; }
+@property --cyan { syntax: "<color>"; inherits: true; initial-value: #ffa552; }
+@property --gold { syntax: "<color>"; inherits: true; initial-value: #ffcb3d; }
+@property --gold-hi { syntax: "<color>"; inherits: true; initial-value: #ffe07e; }
+@property --sand { syntax: "<color>"; inherits: true; initial-value: #efdaa6; }
 @property --sand-lo { syntax: "<color>"; inherits: true; initial-value: #cdb47c; }
-@property --ink { syntax: "<color>"; inherits: true; initial-value: #2b1d10; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #1c120a; }
 @property --ink-soft { syntax: "<color>"; inherits: true; initial-value: #5c4325; }
-@property --gray { syntax: "<color>"; inherits: true; initial-value: #b3c2cf; }
-@property --miss { syntax: "<color>"; inherits: true; initial-value: #1c3f5f; }
+@property --gray { syntax: "<color>"; inherits: true; initial-value: #c5b9bd; }
+@property --miss { syntax: "<color>"; inherits: true; initial-value: #403a48; }
 .swap { transition: --navy 1.5s, --ocean 1.5s, --raised 1.5s, --line 1.5s, --cyan 1.5s, --gold 1.5s, --gold-hi 1.5s, --sand 1.5s, --sand-lo 1.5s, --ink 1.5s, --ink-soft 1.5s, --gray 1.5s, --miss 1.5s; }
 .swap .menu h1 { animation: rise .8s both; }
 @keyframes rise { from { opacity: 0; transform: translateY(.35em); } }
@@ -125,9 +126,11 @@ svg.scene > * { display: none; } /* a page saved before this one still draws its
 .play { flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s4); padding: var(--s4) var(--s6) var(--s4) var(--s5); background: var(--gold); color: var(--ink); }
 .play b { font: 400 1.45rem/1.2 var(--display); }
 .play span { font-weight: 600; }
+.play:focus-visible { --cyan: var(--ink); } /* a ring that shows on the bright button */
 .play:hover { background: var(--gold-hi); padding-left: var(--s6); }
 .levels { display: grid; gap: var(--s1); }
 .levels button { gap: var(--s3); min-height: 54px; padding: var(--s2) var(--s6) var(--s2) var(--s5); background: var(--navy); }
+.hero :is(.levels button, .games a:not([aria-current])):not(:hover) { background: color-mix(in srgb, var(--ocean), var(--raised) 40%); } /* the scenes are too dark for rows in the page color */
 .levels button:hover { background: var(--raised); padding-left: var(--s6); }
 .levels b { flex: 1; font-size: 1.12rem; }
 .levels small { color: var(--gray); font-size: var(--t-s); }
@@ -189,7 +192,7 @@ label.opt { cursor: pointer; }
 .finder { grid-area: top; position: relative; z-index: var(--z-finder); display: flex; }
 .finder input { flex: 1; min-width: 0; height: 60px; padding: 0 var(--s4); font-size: 1.2rem; font-weight: 600; background: var(--white); color: var(--ink); border: 0; border-radius: var(--r) 0 0 var(--r); }
 .finder input::placeholder { color: #6a5f55; opacity: 1; font-weight: 500; }
-.finder input:focus { outline: 0; box-shadow: inset 0 0 0 4px #1f86a3; }
+.finder input:focus { outline: 0; box-shadow: inset 0 0 0 4px var(--line); }
 .finder .btn { min-width: 112px; font-size: 1.15rem; border-radius: 0 var(--r) var(--r) 0; }
 .finder .btn:active { transform: none; background: var(--sand-lo); }
 .finder.nope { animation: nope .3s; }
@@ -363,7 +366,7 @@ label.opt { cursor: pointer; }
 /* ---------- Dialog and footer ---------- */
 dialog { width: min(420px, calc(100vw - 2rem)); padding: var(--s5); border: 0; border-top: 6px solid var(--gold); border-radius: var(--r); background: var(--ocean); color: var(--white); box-shadow: var(--lift); }
 dialog[open] { animation: drop var(--slow); }
-dialog::backdrop { background: #04101ccc; }
+dialog::backdrop { background: #000c; }
 dialog p { margin: var(--s2) 0 var(--s5); color: var(--gray); }
 dialog div { display: flex; justify-content: flex-end; gap: var(--s2); }
 footer { width: 100%; max-width: var(--wide); margin: 0 auto; padding: var(--s5); font-size: var(--t-s); color: var(--gray); }

@@ -1,12 +1,12 @@
 # The two background scenes
 
-Everything in `scene-op.js`, `scene-mcu.js`, `nika.webp` and `doom.webp` is original work made by the scripts in this folder. `backdrop.js` brings it to life in the browser.
+`scene-op.js`, `scene-mcu.js`, `nika.webp` and `doom.webp` are made by the scripts in this folder. All of it is original work except Nika's outline, `art/nika.svg`, which is traced from a photo of a cut-out figure. `backdrop.js` brings it to life in the browser.
 
 Commands run from this folder; `$S` is its full path. Results go to `art/out` and `blender/out`, which are not kept in git.
 
-## One Piece: Sun God Nika, painted in the browser
+## One Piece: Sun God Nika before the sun, painted in the browser
 
-`art/paint.js` holds the brushes, `nika.js` the figure in six layers, `cloudhair.js` his hair, `clouds.js` the clouds. From inside `art` (needs Microsoft Edge):
+`art/paint.js` holds the brushes, `nika.svg` his silhouette, `clouds.js` the clouds. The sun is drawn live by `backdrop.js`. From inside `art` (needs Microsoft Edge):
 
     mkdir out
     node bench.mjs figure.html

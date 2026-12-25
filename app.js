@@ -16,7 +16,7 @@ const GAMES = {
     owner: 'Eiichiro Oda, Shueisha or Toei', wiki: ['One Piece Wiki', 'https://onepiece.fandom.com'],
   },
   mcu: {
-    name: 'MCU', cover: ['Iron Man', 'Spider-Man', 'Scarlet Witch'], tagline: tr("Who's behind the mask?"), chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
+    name: 'MCU', cover: ['Doctor Doom', 'Iron Man', 'Spider-Man'], tagline: tr("Who's behind the mask?"), chars: MCU.CHARS, steps: MCU.TITLES, pins: MCU.PINS, clues: CLUES.mcu,
     store: 'wtp-mcu-', first: 357, // December 24, 2026
     poster: [tr('Case file'), tr('Identity unknown')], stats: tr('Your record'), step: 'title', debut: tr('First seen: '),
     legend: [tr('Female'), tr('Asgardian') + ', ' + tr('Human'), 'Earth-616', 'Endgame', 'Thor'],
