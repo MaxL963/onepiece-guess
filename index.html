@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0b14">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=e22d4bbf">
+<link rel="stylesheet" href="style.css?v=0aeed9ec">
 </head>
 <body>
 <svg hidden>
@@ -81,7 +81,9 @@
       <fieldset class="seg" id="poolBox"><legend class="sr">Practice level</legend></fieldset>
       <button class="btn quiet" id="giveUp">Give up</button>
       <section class="room" id="room" aria-label="Players" hidden>
+        <p id="champion" role="status" hidden></p>
         <ol id="racers"></ol>
+        <fieldset class="seg" id="roomTime" hidden><legend class="sr">Time for the round</legend></fieldset>
         <div><button class="btn gold" id="roomNext" hidden></button><p id="roomNote" role="status"></p><button class="btn" id="roomLink">Copy invite link</button><button class="btn quiet" id="roomLeave">Leave room</button></div>
       </section>
     </div>
@@ -134,8 +136,8 @@
       <form id="fCreate">
         <h2>Create a room</h2>
         <fieldset class="pick two" id="fModes"><legend>Game mode</legend>
-          <label><input type="radio" class="sr" name="fMode" value="race" checked><svg aria-hidden="true"><use href="#i-race"/></svg><span><b>First to find</b><small>One mystery character with clues. The first to name it wins.</small></span></label>
-          <label><input type="radio" class="sr" name="fMode" value="minute"><svg aria-hidden="true"><use href="#i-minute"/></svg><span><b>One minute</b><small>Name the characters in the pictures. The most names in 60 seconds wins.</small></span></label>
+          <label><input type="radio" class="sr" name="fMode" value="race" checked><svg aria-hidden="true"><use href="#i-race"/></svg><span><b>First to find</b><small>One mystery character with clues. The first to name it gets 3 points, the second 2, everyone after that 1.</small></span></label>
+          <label><input type="radio" class="sr" name="fMode" value="minute"><svg aria-hidden="true"><use href="#i-minute"/></svg><span><b>Name them fast</b><small>Name the characters in the pictures. The most names before time runs out wins. You set the time in the room.</small></span></label>
         </fieldset>
         <fieldset class="pick two" id="fGames"><legend>Choose a game</legend></fieldset>
         <fieldset class="pick three" id="fLevels"><legend>Level</legend></fieldset>
@@ -200,15 +202,15 @@ addEventListener('error', async e => {
   location.reload();
 }, true);
 </script>
-<script src="lang.js?v=14378f8a"></script>
+<script src="lang.js?v=5feb9768"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
 <script>if (lang === 'th') document.write('<script src="quotes-th.js?v=57d0986b"><\/script>'); // big, so only for Thai</script>
-<script src="game.js?v=3b961905"></script>
+<script src="game.js?v=09feb11f"></script>
 <script src="morph.js?v=4f829ad4"></script>
-<script src="room.js?v=ee46f309"></script>
-<script src="app.js?v=76cc666e"></script>
+<script src="room.js?v=e3c2c1be"></script>
+<script src="app.js?v=54e08ead"></script>
 <script src="backdrop.js?v=d4e420aa"></script>
 </body>
 </html>

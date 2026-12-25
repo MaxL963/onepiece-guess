@@ -113,6 +113,16 @@ function dailyCharacter(chars, day, pins = {}) {
   return pool[((day % pool.length) + pool.length) % pool.length];
 }
 // The same seed gives everyone the same order.
+// Who may come next: anyone not played yet. had: names already played, oldest first. Once all were played, the half played longest ago.
+function unplayed(pool, had) {
+  const last = new Map(had.map((name, i) => [name, i])), never = pool.filter(c => !last.has(c.name));
+  return never.length ? never : [...pool].sort((a, b) => last.get(a.name) - last.get(b.name)).slice(0, Math.ceil(pool.length / 2));
+}
+// One long line of pictures for a whole room, read from place `from`: nobody comes back before everyone had a turn.
+function lineup(pool, seed, from) {
+  const lap = Math.floor(from / pool.length), rest = shuffled(pool, seed + lap).slice(from % pool.length);
+  return [...rest, ...shuffled(pool, seed + lap + 1).filter(c => !rest.includes(c))];
+}
 function shuffled(chars, seed) {
   const pool = [...chars].sort((a, b) => a.name < b.name ? -1 : 1);
   let s = seed;
@@ -150,7 +160,7 @@ function search(chars, query) {
   }).filter(x => x.score < 9).sort((a, b) => a.score - b.score);
 }
 
-// One-minute game: does this text name the character? A full name or nickname always does. A part ("zoro", "monkey luffy") does
+// Timed game: does this text name the character? A full name or nickname always does. A part ("zoro", "monkey luffy") does
 // unless it also fits another name in the pool. Small typos are forgiven.
 const VAGUE = new Set('the of and man woman boy girl king queen lord lady captain doctor dr mr ms mrs agent black white red green iron big little great old new one two hat straw war son general prince princess hero mad devil soldier master guy super'.split(' '));
 function names(c, typed, pool) {
@@ -175,4 +185,4 @@ function near(a, b, max) { // letters to add, drop or change, at most max
   return row[b.length] <= max;
 }
 
-if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, names, search, fmtBounty };
+if (typeof module !== 'undefined') module.exports = { CLUES, HINTS, hints, compare, deduce, arcRange, dayNumber, dailyCharacter, shuffled, unplayed, lineup, names, search, fmtBounty };

@@ -136,7 +136,7 @@ for (const [q, name] of [['luffy', 'Monkey D. Luffy'], ['ace', 'Portgas D. Ace']
 assert(!search(CHARS, 'an').some(x => x.c.name === 'Sanji'), 'never matches mid-word');
 const fs = require('node:fs');
 
-// one-minute mode: what counts as naming someone
+// timed mode: what counts as naming someone
 {
   const known = { op: CHARS.filter(c => c.known), mcu: MCU.CHARS.filter(c => c.known) };
   const says = (g, name, typed) => names(known[g].find(c => c.name === name) || assert.fail(name), typed, known[g]);
@@ -149,21 +149,40 @@ const fs = require('node:fs');
   assert.deepEqual(shuffled(CHARS, 5).slice(0, 9), shuffled([...CHARS].reverse(), 5).slice(0, 9), 'same order for everyone');
 }
 
+// nobody comes back too soon
+{
+  const { unplayed, lineup } = require('./game.js'), pool = CHARS.filter(c => c.known), had = [];
+  for (let i = 0; i < pool.length; i++) had.push(unplayed(pool, had)[0].name);
+  assert.equal(new Set(had).size, pool.length, 'everyone once before anyone twice');
+  assert(unplayed(pool, had).every(c => had.indexOf(c.name) < pool.length / 2), 'then those from longest ago');
+  const line = [0, 30, 60].flatMap(from => lineup(pool, 7, from).slice(0, 30));
+  assert.equal(new Set(line).size, 90, 'three rounds of 30 pictures, no repeats');
+  for (const from of [0, 95, 230]) assert.equal(new Set(lineup(pool, 7, from)).size, pool.length, 'everyone is in the line once');
+}
+
 // rooms
 {
-  const { applyChange, standings } = require('./room.js');
+  const { applyChange, standings, goal } = require('./room.js');
   const P = (id, seen, more) => ({ id, name: id, seen, points: 0, ...more });
   let t = applyChange(null, '/', { made: 1, round: { n: 2, answer: 'x', turn: 1 }, players: { p0: P('a', 1000), p1: P('b', 200000, { points: 3 }) } });
   t = applyChange(t, '/players/p2', P('c', 199000, { n: 2, state: 'won', count: 5, done: 60 }));
   t = applyChange(t, '/', { 'players/p1/n': 2, 'players/p1/state': 'won', 'players/p1/count': 9, 'players/p1/done': 50 }, true);
   let s = standings(t);
-  assert.deepEqual([s.host.id, s.winner.id, s.winner.points, s.players.map(p => p.id).join('')], ['b', 'b', 4, 'bc'], 'host is the first one online, winner the first one done');
+  assert.deepEqual([s.host.id, s.winner.id, s.winner.points, s.players.map(p => p.id).join('')], ['b', 'b', 6, 'bc'], 'host is the first one online, winner the first one done');
+  assert.deepEqual(standings({ round: { n: 1 }, players: { p0: P('a', 9, { n: 1, state: 'won', done: 7 }), p1: P('b', 9, { n: 1, state: 'won', done: 5 }), p2: P('c', 9, { n: 1, state: 'won', done: 8 }), p3: P('d', 9, { n: 1, state: 'won', done: 9 }), p4: P('e', 9, { n: 1, state: 'lost', done: 1 }) } }).players.map(p => p.points), [2, 3, 1, 1, 0], '3, 2, then 1 each, nothing for giving up');
   t = applyChange(t, '/round', { n: 3, answer: 'y', turn: 1 });
   s = standings(t);
   assert.deepEqual([s.winner, s.players[0].count, s.players[0].points], [undefined, 0, 3], 'a new round forgets old results');
   assert.equal(applyChange(t, '/players/p1', null).players.p1, undefined);
+  const last = { round: { n: 9 }, players: { p0: P('a', 9, { points: 3 }), p1: P('b', 9, { points: goal() - 1, n: 9, state: 'play', count: 2 }) } };
+  assert.equal(standings(last).champion, undefined, 'one point short');
+  assert.equal(standings(applyChange(last, '/players/p1', { state: 'won', done: 5 }, true)).champion.id, 'b', 'the last point makes the champion at once');
+  assert.equal(standings(applyChange(last, '/players/p0', { points: 27, n: 9, state: 'won', done: 4 }, true)).champion.id, 'a', 'two reach the goal in one round: the faster one, not the one with more points');
   const m = { mode: 'minute', round: { n: 1, at: 0 }, players: { p0: P('a', 9, { n: 1, state: 'over', count: 4, done: 50 }), p1: P('b', 9, { n: 1, state: 'over', count: 4, done: 40 }), p2: P('c', 9, { n: 1, state: 'over', count: 1, done: 1 }) } };
+  assert.deepEqual([goal(m), goal({}), standings(m, 64000).players.map(p => p.points).join()], [10, 30, '0,1,0'], 'timed mode: one point, up to 10');
   assert.deepEqual([standings(m, 63000).winner, standings(m, 64000).winner.id], [undefined, 'b'], 'most names once time is up, ties to the faster');
+  m.round.answer = '120';
+  assert.deepEqual([standings(m, 123000).winner, standings(m, 124000).winner.id], [undefined, 'b'], 'the host set two minutes');
   assert.equal(standings(null).host, undefined);
   assert.equal(Object.keys(JSON.parse(fs.readFileSync('firebase-rules.json', 'utf8')).rules).join(), 'rooms,keys,names,scores', 'nothing else is open');
 }

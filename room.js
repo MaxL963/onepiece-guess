@@ -1,10 +1,14 @@
 // Rooms where friends race to find the same character. Everything goes through one Firebase Realtime Database,
 // used by its plain web address: EventSource to listen, fetch to write. Who may write what: firebase-rules.json.
+// In the timed mode round.answer is the time in seconds and round.turn the place in the line of pictures.
 // rooms/CODE = { made, game, mode, level, round: { n, at, answer, turn }, players: { p0 to p7: { id, name, seen, points, n, state, count, guesses, done } } }
 const ROOM_DB = 'https://maxdle-7f1c4-default-rtdb.asia-southeast1.firebasedatabase.app';
 const NOW = { '.sv': 'timestamp' }; // the server fills in its own clock, so nobody's wrong clock decides a race
 const SLOTS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
-const READY = 3500, MINUTE = 60e3; // one-minute mode: a short countdown, then the game
+const READY = 3500, TIMES = [30, 60, 120, 180]; // timed mode ('minute'): a short countdown, then the game for one of these times, in seconds
+const lasts = round => (TIMES.find(s => s === +round?.answer) || 60) * 1000;
+const goal = tree => tree?.mode === 'minute' ? 10 : 30; // the first player with this many points wins the whole game
+const prize = place => [3, 2][place] || 1; // race: points for finding the character first, second, or later. Timed mode: one point for the winner
 const BEAT = 25e3, AWAY = 90e3; // browsers slow timers of hidden tabs down to one a minute
 
 // Applies one change sent by the database to our copy of the room.
@@ -19,16 +23,18 @@ function applyChange(tree, path, data, patch) {
   return tree;
 }
 // Who is here, who leads the room (first slot that is online) and who won: the first to find the character,
-// or in one-minute mode, once time is up, the most names (a tie goes to whoever got there first). now: the server's time.
+// or in the timed mode, once time is up, the most names (a tie goes to whoever got there first).
+// gain: points from this round. champion: who reached the goal first, so the game is over. now: the server's time.
 function standings(tree, now) {
   const n = tree?.round?.n || 0, all = SLOTS.filter(s => tree?.players?.[s]?.id).map(slot => ({ slot, ...tree.players[slot] }));
   const newest = Math.max(...all.map(p => p.seen));
   const players = all.map(p => ({ slot: p.slot, id: p.id, name: p.name, points: p.points || 0, online: newest - p.seen < AWAY,
     ...(n && p.n === n ? { state: p.state, count: p.count, guesses: p.guesses || '', done: p.done } : { state: 'play', count: 0, guesses: '' }) }));
-  const timed = tree?.mode === 'minute', ended = timed && now >= tree.round?.at + READY + MINUTE;
-  const winner = players.filter(p => p.done && (timed ? ended && p.count : p.state === 'won')).sort((a, b) => (timed ? b.count - a.count : 0) || a.done - b.done)[0];
-  if (winner) winner.points++; // saved for good when the next round starts
-  return { players: players.filter(p => p.online || p.count || p.points), host: players.find(p => p.online), winner };
+  const timed = tree?.mode === 'minute', ended = timed && now >= tree.round?.at + READY + lasts(tree.round);
+  const best = players.filter(p => p.done && (timed ? ended && p.count : p.state === 'won')).sort((a, b) => (timed ? b.count - a.count : 0) || a.done - b.done), winner = best[0];
+  (timed ? best.slice(0, 1) : best).forEach((p, i) => p.points += p.gain = timed ? 1 : prize(i)); // saved for good when the next round starts
+  const champion = players.filter(p => p.points >= goal(tree)).sort((a, b) => (a.done || 0) - (b.done || 0))[0];
+  return { players: players.filter(p => p.online || p.count || p.points), host: players.find(p => p.online), winner, champion };
 }
 
 const room = (() => {
@@ -47,7 +53,7 @@ const room = (() => {
     if (busy || !slot) return;
     busy = true;
     const code = r.code, now = unsent, last = mine()?.n === now?.n ? mine() : null;
-    // The moment that counts: when the race ended for me, or in one-minute mode, my latest right answer.
+    // The moment that counts: when the race ended for me, or in the timed mode, my latest right answer.
     const done = now && (r.tree.mode === 'minute' ? (now.count ? now.count === last?.count && last.done || NOW : null) : now.state === 'play' ? null : last?.done || NOW);
     let ok = true;
     try { await send('PATCH', `${code}/players/${slot}`, { seen: NOW, ...(now ? { ...now, done } : {}) }); } catch { ok = false; }
@@ -119,9 +125,10 @@ const room = (() => {
     throw Error('full');
   };
   r.report = result => { unsent = result; push(); };
-  r.next = round => {
-    const { winner } = standings(r.tree, r.now());
-    return send('PATCH', r.code, { round: { n: (r.tree.round?.n || 0) + 1, at: NOW, ...round }, ...(winner ? { [`players/${winner.slot}/points`]: winner.points } : {}) });
+  r.next = round => { // saves the points of this round; after a champion, everyone starts again at 0
+    const { players, champion } = standings(r.tree, r.now());
+    const points = Object.fromEntries(champion ? Object.keys(r.tree.players).map(s => [`players/${s}/points`, 0]) : players.filter(p => p.gain).map(p => [`players/${p.slot}/points`, p.points]));
+    return send('PATCH', r.code, { round: { n: (r.tree.round?.n || 0) + 1, at: NOW, ...round }, ...points });
   };
   // Names are unique: names/NAME = the ID it belongs to, until that player renames or stays away for 90 days.
   r.claim = async who => {
@@ -150,4 +157,4 @@ const room = (() => {
   }
   return r;
 })();
-if (typeof module !== 'undefined') module.exports = { applyChange, standings };
+if (typeof module !== 'undefined') module.exports = { applyChange, standings, goal };

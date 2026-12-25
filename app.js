@@ -83,7 +83,7 @@ function ask(title, text, ok) {
 }
 
 // ---------- round ----------
-let mode, today, answer, roundNo = 0, told = false, quiz = null, // told: this round is on the leaderboard. quiz: the one-minute game
+let mode, today, answer, roundNo = 0, told = false, quiz = null, // told: this round is on the leaderboard. quiz: the timed game
   guesses = [], opened = [], over = '', turn = 0; // over: '', 'won' or 'lost'. turn: picks one of the character's quotes
 
 function save() {
@@ -95,6 +95,7 @@ function save() {
   }
   else store.set('practice', { ...s, answer: answer.name });
 }
+const draw = pool => { const next = unplayed(pool, store.log().map(r => r.name)); return next[Math.floor(Math.random() * next.length)]; }; // the logbook knows who was played
 function start(m, fresh) {
   mode = m; today = dayNumber(); quiz = null;
   $('play').classList.remove('timed'); $('minute').hidden = $('mSeen').hidden = true;
@@ -114,8 +115,7 @@ function start(m, fresh) {
     answer = s && byName.get(s.answer);
     if (!answer) {
       s = null;
-      const pool = inLevel(level());
-      answer = pool[Math.floor(Math.random() * pool.length)];
+      answer = draw(inLevel(level()));
     }
   }
   guesses = (s?.guesses || []).map(n => byName.get(n)).filter(Boolean);
@@ -308,43 +308,50 @@ function drawLobby(problem) {
   $('play').classList.add('lobby');
   $('room').hidden = false; $('poolBox').hidden = $('giveUp').hidden = true;
   $('pTitle').textContent = tr('Room {0}', room.code);
-  const t = problem || [tr(room.tree.mode === 'minute' ? 'One minute' : 'First to find'), GAMES[room.tree.game].name, LEVELS[room.tree.level].name].join(', ');
+  const t = problem || [tr(room.tree.mode === 'minute' ? 'Name them fast' : 'First to find'), GAMES[room.tree.game].name, LEVELS[room.tree.level].name, tr('first to {0} points wins', goal(room.tree))].join(', ');
   if ($('status').textContent !== t) say(t, !!problem);
   drawRoom();
 }
 function drawRoom(all) {
-  const { players, host, winner } = standings(room.tree, room.now()), id = me().id, lead = host?.id === id, going = !!room.tree.round;
+  const { players, host, winner, champion } = standings(room.tree, room.now()), id = me().id, lead = host?.id === id, going = !!room.tree.round;
   const shown = JSON.stringify([players, host?.id, winner?.id, room.offline, over, going]);
   if (!all && shown === roomShown) return; // only "still here" signs came in
   roomShown = shown;
   $('room').classList.toggle('racing', going && !over);
   $('roomNext').hidden = !lead || going && !over;
-  $('roomNext').textContent = going ? tr('Next round') : tr('Start the race');
-  $('roomNote').textContent = room.offline ? tr('Connection lost. Trying again...') : lead ? (going ? '' : tr('Send the link to your friends, then start.')) : going && !over || !host ? '' : tr('Waiting for {0} to start.', host.name);
+  $('roomTime').hidden = $('roomNext').hidden || room.tree.mode !== 'minute';
+  $('roomNext').textContent = champion ? tr('Play again') : going ? tr('Next round') : tr('Start the race');
+  $('roomNote').textContent = room.offline ? tr('Connection lost. Trying again...') : lead ? (!going ? tr('Send the link to your friends, then start.') : champion && over ? tr('Everyone starts again at 0 points.') : '') : going && !over || !host ? '' : tr('Waiting for {0} to start.', host.name);
+  $('champion').hidden = !champion;
+  $('champion').textContent = !champion ? '' : champion.id === id ? tr('🏆 You are the champion with {0} points!', champion.points) : tr('🏆 {0} is the champion with {1} points!', champion.name, champion.points);
+  if (champion) players.sort((a, b) => (b.slot === champion.slot) - (a.slot === champion.slot) || b.points - a.points); // the final ranking
   $('racers').replaceChildren(...players.map(p => {
-    const first = p.slot === winner?.slot;
+    const first = p.slot === (champion || winner)?.slot; // the trophy: this round's, or the whole game's
     const state = quiz ? (!p.online && !p.count ? tr('Away') : plural(p.count, 'name')) : !p.online && p.state === 'play' ? tr('Away') : p.state === 'won' ? '✓ ' + plural(p.count, 'guess') : p.state === 'lost' ? tr('Gave up') : going ? plural(p.count, 'guess') : p.slot === host?.slot ? tr('Host') : tr('Ready');
     return el('li', { className: [first && 'first', !p.online && 'away'].filter(Boolean).join(' ') },
-      el('b', { textContent: (first ? '🏆 ' : '') + p.name + (p.id === id ? tr(' (you)') : '') }), el('span', { textContent: state }), el('span', { textContent: plural(p.points, 'point') }),
+      el('b', { textContent: (first ? '🏆 ' : '') + p.name + (p.id === id ? tr(' (you)') : '') }), el('span', { textContent: state + (p.gain ? ` +${p.gain}` : '') }), el('span', { textContent: `${p.points}/${goal(room.tree)}`, title: tr('Points') }),
       ...(over && p.guesses && p.id !== id ? [el('small', { textContent: p.guesses.split('\n').join(', ') })] : [])); // others' guesses would give clues away before that
   }));
   if (!going) return;
   if (quiz) return drawMinuteEnd(winner, id);
   if (!over) {
-    if (winner && winner.id !== id) say(tr('{0} found it first. You can keep going or give up.', winner.name));
+    if (winner && winner.id !== id) say(tr('{0} found it first. Keep going: finding it now is worth {1}.', winner.name, plural(prize(players.filter(p => p.gain).length), 'point')));
     return $('end').replaceChildren();
   }
+  const mine = players.find(p => p.id === id)?.gain;
   $('end').className = 'result ' + over;
   $('end').replaceChildren(el('div', {}, el('h2', { textContent: over === 'won' ? tr('Found in {0}', plural(guesses.length, 'guess')) : tr('It was {0}', answer.name) }),
-    el('p', { textContent: !winner ? tr('Nobody has found it yet.') : winner.id === id ? tr('You were first. One point for you!') : tr('{0} was first.', winner.name) })),
+    el('p', { textContent: !winner ? tr('Nobody has found it yet.') : winner.id === id ? tr('You were first: {0} for you!', plural(mine, 'point')) : tr('{0} was first.', winner.name) + (mine ? ' ' + tr('You get {0}.', plural(mine, 'point')) : '') })),
     el('nav', { ariaLabel: tr('Next steps') }, el('button', { className: 'btn', textContent: tr('Copy result'), onclick: copy })));
 }
+const timeName = s => s < 60 ? plural(s, 'second') : plural(s / 60, 'minute');
+$('roomTime').append(...TIMES.map(s => el('label', {}, el('input', { type: 'radio', name: 'roomT', className: 'sr', value: s, checked: s === 60 }), timeName(s))));
 $('roomNext').onclick = async () => {
   const n = room.tree.round?.n, busy = standings(room.tree, room.now()).players.filter(p => n && p.online && p.state === 'play').length;
   if (busy && !await ask(tr('Start the next round?'), tr('Still searching: {0}. Their round ends now.', plural(busy, 'player')), tr('Next round'))) return;
   if (!room.tree || room.tree.round?.n !== n) return; // it already started
-  const pool = inLevel(room.tree.level).filter(c => c !== answer), turn = Math.floor(Math.random() * 1e9);
-  try { await room.next(room.tree.mode === 'minute' ? { turn } : { turn, answer: pool[Math.floor(Math.random() * pool.length)].name }); }
+  const timed = room.tree.mode === 'minute', seen = Math.max(quiz ? quiz.i + 1 : 0, ...standings(room.tree, room.now()).players.map(p => n ? p.count + 1 : 0)); // pictures shown in the last round
+  try { await room.next(timed ? { turn: (room.tree.round?.turn || 0) + seen, answer: $('roomTime').querySelector(':checked').value } : { turn: Math.floor(Math.random() * 1e9), answer: draw(inLevel(room.tree.level)).name }); }
   catch { $('roomNote').textContent = tr("That didn't work. Check your connection and try again."); }
 };
 $('roomLink').onclick = async e => {
@@ -421,14 +428,15 @@ $('fCreate').onsubmit = async e => {
 $('hFriends').onclick = () => location.hash = link('friends');
 $('hLeaders').onclick = $('fLeaders').onclick = () => location.hash = link('leaders');
 
-// ---------- one-minute mode: the same pictures in the same order for everyone, on the server's clock ----------
+// ---------- timed mode: the same pictures in the same order for everyone, on the server's clock ----------
 function startMinute() {
   const r = room.tree.round;
   let s = store.round('room');
   if (s?.code !== room.code || s.n !== r.n) s = null;
   if ($('ask').open) $('ask').close('');
   mode = 'room'; roundNo = r.n; answer = null; guesses = []; opened = []; over = ''; told = !!s?.told;
-  quiz = { list: shuffled(inLevel(room.tree.level), r.turn), i: s?.i || 0, right: s?.right || [], wrong: s?.wrong || 0, end: r.at + READY + MINUTE, live: false };
+  quiz = { list: lineup(inLevel(room.tree.level), room.tree.made, r.turn), i: s?.i || 0, right: s?.right || [], wrong: s?.wrong || 0, time: lasts(r), end: r.at + READY + lasts(r), live: false };
+  $('roomTime').querySelector(`[value="${quiz.time / 1000}"]`).checked = true;
   $('play').classList.remove('lobby'); $('play').classList.add('timed');
   $('room').hidden = $('minute').hidden = false;
   $('poolBox').hidden = $('giveUp').hidden = $('mSeen').hidden = true;
@@ -456,9 +464,9 @@ function tick() {
     setTimeout(() => { if (quiz && roundNo === n && room.tree) { drawRoom(); tell(); } }, 3000); // the others' last answers are still on their way
     return drawRoom(true);
   }
-  $('mClock').textContent = Math.ceil((left > MINUTE ? left - MINUTE : left) / 1000);
-  $('mClock').className = left > MINUTE ? 'soon' : left < 10e3 ? 'last' : '';
-  if (left > MINUTE) { $('mCount').textContent = tr('Get ready'); return; }
+  $('mClock').textContent = Math.ceil((left > quiz.time ? left - quiz.time : left) / 1000);
+  $('mClock').className = left > quiz.time ? 'soon' : left < 10e3 ? 'last' : '';
+  if (left > quiz.time) { $('mCount').textContent = tr('Get ready') + ': ' + timeName(quiz.time / 1000); return; }
   if (!quiz.live) {
     quiz.live = true; $('mName').disabled = $('mSkip').disabled = false;
     nextPicture(); $('mName').focus();

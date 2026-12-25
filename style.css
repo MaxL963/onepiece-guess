@@ -219,6 +219,8 @@ label.opt { cursor: pointer; }
 .room > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
 .room p { flex: 1 1 200px; color: var(--gray); }
 .room p:empty { min-width: 0; }
+.room .seg { width: fit-content; margin-bottom: var(--s3); background: var(--navy); }
+.room #champion { margin-bottom: var(--s2); padding: var(--s3) var(--s4); background: var(--gold); color: var(--ink); font: 400 var(--t-l)/1.3 var(--display); overflow-wrap: anywhere; border-radius: var(--r); }
 .field { display: block; font-weight: 600; }
 .field input { display: block; width: 100%; max-width: 320px; height: 52px; margin: var(--s1) 0 var(--s3); padding: 0 var(--s4); font-size: 1.15rem; font-weight: 600; background: var(--white); color: var(--ink); border: 0; border-radius: var(--r); }
 
@@ -261,7 +263,7 @@ label.opt { cursor: pointer; }
 .side .levels button { background: var(--raised); }
 .side .levels button:hover { background: var(--line); }
 
-/* One-minute mode */
+/* Timed mode */
 .timed { display: block; }
 .timed > :not(.play-head, #minute, #end, #mSeen) { display: none; }
 .timed > * + * { margin-top: var(--s4); }
@@ -422,7 +424,7 @@ footer p { max-width: 80ch; }
   .minute { grid-template-columns: 1fr; gap: var(--s3); }
   .minute .photo { height: 240px; }
   .clock { margin-bottom: var(--s2); } .clock b { font-size: 2.6rem; }
-  .room.racing ol { max-height: 9rem; margin: 0; overflow-y: auto; }
+  .room.racing ol { max-height: 9rem; margin: 0; padding-right: var(--s3); overflow-y: auto; }
 
   .hero { min-height: 0; padding-top: 196px; background: var(--navy); }
   .scene { height: 290px; }
@@ -455,6 +457,7 @@ footer p { max-width: 80ch; }
   .play-head { min-height: 0; }
   .play-head > div { flex-basis: 180px; }
   .seg { order: 3; flex: 1 1 100%; }
+  .room .seg { width: 100%; }
   .seg label { flex: 1; min-height: 44px; padding: var(--s1); font-size: var(--t-s); text-align: center; }
   /* Search stays in reach while you scroll your guesses */
   .finder { position: sticky; top: 0; margin-inline: calc(var(--s4) * -1); padding: var(--s2) var(--s4); background: var(--navy); }
