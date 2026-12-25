@@ -140,7 +140,7 @@ void main() {
 
   // ---------- MCU ----------
   // The hall and the throne are two pictures, each lit four ways (left window, right window, green circle, lamps), so light can change and the throne stands free of the wall.
-  const EYES = [[1032.6, 254.8], [1042.4, 254.2]], HEAD_AT = [1038, 262]; // where hall.py says his eyes are (AT eyeR, eyeL), and the middle of his head
+  const EYES = [[1045.6, 226.9], [1057, 226.4]], HEAD_AT = [1051, 235]; // where hall.py says his eyes are (AT eyeR, eyeL), and the middle of his head
   const THRONE = 1060, FLOOR = (x, y) => [THRONE + x * 1810 / (12 + y), 345 + 1.2 * 1810 / (12 + y)]; // from the hall's floor, in metres, to the picture
   function doom(P, art) {
     const { gl, program, texture, use, quad, points } = P, T = Object.fromEntries(Object.entries(art).map(([k, i]) => [k, texture(i)]));
@@ -214,7 +214,7 @@ void main() {
     const a = w / h; let vh = Math.min(760, (op ? 1440 : 1412) / a);
     if (w < 760 && a > 1) vh = op ? 640 : 540; // phones: come closer
     if (op && a > 2.45) vh *= Math.min(1.56, a / 2.45); // a low banner: step back, so that he still fits
-    const vw = vh * a, menu = Math.max(0, w / 2 - 660) + 520, mid = w < 760 ? .5 : Math.min(.8, (menu + w) / 2 / w), x = 1060 - vw * mid, y = (op ? 400 : 385) - vh * .5; // he stands in the middle of what the menu leaves free
+    const vw = vh * a, menu = Math.max(0, w / 2 - 660) + 520, mid = w < 760 ? .5 : Math.min(.8, (menu + w) / 2 / w), x = 1060 - vw * mid, y = (op ? 400 : w < 760 && a > 1 ? 352 : 385) - vh * .5; // he stands in the middle of what the menu leaves free; on phones Doom sits lower, so that the buttons do not cover his hood
     return op ? [x, y, vw, vh] : [clamp(x, 14, 1426 - vw), clamp(y, 6, 754 - vh), vw, vh];
   }
 

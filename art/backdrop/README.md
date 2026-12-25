@@ -23,7 +23,7 @@ Commands run from this folder; `$S` is its full path. Results go to `art/out` an
         mkdir out
         bash run.sh rig.py "$S"
         bash run.sh armour.py "$S"
-        bash run.sh cloth.py tunic 60 "$S"     # then cloak and hood the same way
+        bash run.sh cloth.py tunic 60 "$S"     # then cloak and mantle the same way
         bash run.sh dress.py "$S"
         bash run.sh hall.py 1920 160 final "$S"
         bash run.sh encode.py final "$S"

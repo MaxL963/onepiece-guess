@@ -1,4 +1,4 @@
-# The body, a skeleton measured from it, and a seated pose: at ease on his throne, leaning back, his right fist raised, his left hand on his thigh, his knees wide. Saves pose.blend
+# The body, a skeleton measured from it, and a seated pose: square and heavy on his throne, his right forearm folded up with the fist beside his shoulder, his left hand on his thigh, his knees wide. Saves pose.blend
 import bpy,sys,math,glob
 from mathutils import Vector as V, Matrix as M
 S=sys.argv[-1]; bpy.ops.wm.read_factory_settings(use_empty=True); C=bpy.context
@@ -6,7 +6,9 @@ f=glob.glob(S+'/bodies/**/*.blend',recursive=True)[0]
 with bpy.data.libraries.load(f) as (a,b): b.objects=['GEO-body_male_realistic']
 o=b.objects[0]; C.collection.objects.link(o); o.name='body'; o.location=(0,0,0); o.modifiers.clear()
 K=1.12 # taller than life
-for v in o.data.vertices: v.co*=K
+for v in o.data.vertices: # a leaner trunk: most at the waist, less at the chest; the arms, further out, stay
+    if abs(v.co.x)<.19 and .90<v.co.z<1.32: k=1-.27*math.exp(-((v.co.z-1.04)/.10)**2)-.12*math.exp(-((v.co.z-1.22)/.08)**2); v.co.x*=k; v.co.y*=k
+    v.co*=K
 B={ # name: head, tail, parent, connected
  'hips':((0,-.01,.88),(0,-.012,.97),None),'spine':((0,-.012,.97),(0,-.02,1.12),'hips'),'chest':((0,-.02,1.12),(0,.0,1.38),'spine'),'neck':((0,.0,1.38),(0,-.035,1.50),'chest'),'head':((0,-.035,1.50),(0,-.05,1.69),'neck')}
 for s,x in (('L',1),('R',-1)):
@@ -30,15 +32,14 @@ def two(up,lo,end,pole): # two bones reach a point, bending towards the pole
 SEAT=.60
 def turn(n,deg,axis):
     b=P[n]; C.view_layer.update(); h=b.matrix.translation.copy(); b.matrix=M.Translation(h)@M.Rotation(math.radians(deg),4,axis)@M.Translation(-h)@b.matrix; C.view_layer.update()
-P['hips'].matrix=M.Translation((.01,-.06,SEAT))@M.Translation(-P['hips'].matrix.translation)@P['hips'].matrix
-for n,x,y in (('hips',-20,-4),('spine',-3,-5),('chest',5,-4),('neck',10,5),('head',14,4)): turn(n,x,'X'); turn(n,y,'Y') # back, and toward his raised fist
-turn('head',-12,'Z')
-FOOT={'L':(.40,-.50),'R':(-.60,-.52)}; TOE={'L':(.05,-.18),'R':(-.13,-.14)}
+P['hips'].matrix=M.Translation((.0,-.03,SEAT))@M.Translation(-P['hips'].matrix.translation)@P['hips'].matrix
+for n,x,y in (('hips',-13,-1.5),('spine',-1,-1.5),('chest',5,-1),('neck',9,1),('head',10,1)): turn(n,x,'X'); turn(n,y,'Y')
+turn('head',-6,'Z')
+FOOT={'L':(.37,-.50),'R':(-.42,-.54)}; TOE={'L':(.05,-.18),'R':(-.09,-.17)}
 for s,x in (('L',1),('R',-1)):
-    two('thigh.'+s,'shin.'+s,(*FOOT[s],.105),(x*(1.0 if s=='L' else .8),-1.3,1.3)); C.view_layer.update(); h=P['foot.'+s].matrix.translation; aim('foot.'+s,(h.x+TOE[s][0],h.y+TOE[s][1],.03))
-turn('clav.R',4,'Y')
-two('arm.R','fore.R',(-.575,-.125,1.245),(-1.1,-.35,.2)); C.view_layer.update(); h=P['hand.R'].matrix.translation; aim('hand.R',(h.x+.01,h.y-.03,h.z+.12))
-two('arm.L','fore.L',(.30,-.25,.735),(1.3,.1,.75)); C.view_layer.update(); h=P['hand.L'].matrix.translation; aim('hand.L',(h.x-.01,h.y-.11,h.z-.05))
+    two('thigh.'+s,'shin.'+s,(*FOOT[s],.105),(x*.75,-1.3,1.6)); C.view_layer.update(); h=P['foot.'+s].matrix.translation; aim('foot.'+s,(h.x+TOE[s][0],h.y+TOE[s][1],.03))
+two('arm.R','fore.R',(-.405,-.15,1.075),(-.75,-.25,-1)); C.view_layer.update(); h=P['hand.R'].matrix.translation; aim('hand.R',(h.x+.015,h.y-.02,h.z+.12))
+two('arm.L','fore.L',(.285,-.17,.735),(1.6,.35,.55)); C.view_layer.update(); h=P['hand.L'].matrix.translation; aim('hand.L',(h.x-.035,h.y-.12,h.z-.045))
 bpy.ops.object.mode_set(mode='OBJECT'); C.view_layer.update()
 for n in P.keys(): print('BONE',n,[round(c,3) for c in P[n].head],[round(c,3) for c in P[n].tail])
 bpy.ops.wm.save_as_mainfile(filepath=S+'/blender/pose.blend')

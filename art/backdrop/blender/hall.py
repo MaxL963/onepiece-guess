@@ -5,8 +5,10 @@ from kit import *; import cam, numpy as np
 bpy.ops.wm.open_mainfile(filepath=S+'/blender/doom.blend'); X=stuff(); D=bpy.data.objects; sc=cam.gpu(SAMP); vl=bpy.context.view_layer; ART=S+'/art/out/'
 for n in ('rig','body'): D.remove(D[n])
 STEP=.155; NS=3; HD=STEP*NS; CAMY=-12.0; CAMZ=1.20; HOR=345; F=1810 # pixels for one metre at one metre, in a 1440 wide picture
-DOOM=[o for o in D if o.type=='MESH']
-for o in DOOM: o.location.z+=HD; o['who']=1
+BIG=1.12; DOOM=[o for o in D if o.type=='MESH'] # he fills his throne
+SLIM=1.06 # across
+for o in DOOM: o.data.transform(o.matrix_world); o.matrix_world=M.Identity(4); o.scale=(SLIM,BIG,BIG); o.location.z=HD
+SHEET=D['drape']; DOOM.remove(SHEET) # the cloth he sits on is lit with him, but is not part of his outline
 # ---- stone and metal
 def stone(name,col,rough,scale=1.0,bump=.35,metal=0):
     m=bpy.data.materials.new(name); m.use_nodes=True; N=m.node_tree; b=N.nodes['Principled BSDF']; g=N.nodes.new('ShaderNodeNewGeometry'); mp=N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(scale,)*3; N.links.new(g.outputs['Position'],mp.inputs[0])
@@ -44,9 +46,9 @@ for i in range(NS):
 # ---- throne
 BEFORE=set(D)
 def tb(n,c,s,m=THR,**k): return box(n,(c[0],c[1],c[2]+HD),s,m,**k)
-tb('seat',(0,.10,.235),(1.24,.66,.47),bev=.012); tb('seatlip',(0,-.235,.44),(1.28,.05,.07),BR,bev=.01); tb('base',(0,.12,.05),(1.78,.98,.10),bev=.014)
+tb('seat',(0,.10,.263),(1.24,.66,.526),bev=.012); tb('base',(0,.12,.05),(1.78,.98,.10),bev=.014)
 for x in (-1,1):
-    tb(f'arm{x}',(x*.72,.06,.46),(.17,.80,.80),bev=.014); tb(f'armtop{x}',(x*.72,.03,.885),(.215,.90,.055),BR,bev=.014); tb(f'armfront{x}',(x*.72,-.375,.45),(.20,.09,.82),bev=.012)
+    tb(f'arm{x}',(x*.72,.06,.46),(.17,.80,.80),bev=.014); tb(f'armtop{x}',(x*.635,.03,.885),(.39,.92,.060),BR,bev=.014); tb(f'armfront{x}',(x*.72,-.375,.45),(.20,.09,.82),bev=.012)
     pipe(f'armline{x}',[(x*.72+a*.055,-.424,HD+max(z,.004)) for a,z in lancet(1.0,.62)],.006,BR); ball(f'knob{x}',(x*.72,-.40,HD+.965),.062,BR,1,1,.95,None,28)
     tb(f'post{x}',(x*.72,.52,1.18),(.16,.18,2.36),bev=.014); vs=[(x*.72+a*.095,.52+b*.105,HD+2.36) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))]+[(x*.72,.52,HD+2.98)]; hard(mesh(f'spire{x}',vs,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(3,2,1,0)],THR,False),0,.006); tb(f'postcap{x}',(x*.72,.52,2.36),(.225,.24,.05),BR,bev=.01); ball(f'tip{x}',(x*.72,.52,HD+2.99),.026,BR)
     pipe(f'postline{x}',[(x*.72,.425,HD+.95),(x*.72,.425,HD+2.28)],.006,BR)
@@ -55,7 +57,7 @@ pipe('backrim',[(x*.955,.455,HD+z*.985+.02) for x,z in A[1:-1]],.020,BR); I=lanc
 gem=mat('gem',(.02,.35,.12),0,.08,emit=(.15,1,.42),power=3); o=ball('gem',(0,.44,HD+2.58),.050,gem,.8,.5,1.25,None,8); o.lightgroup='rune'
 hl=mesh('halo',[(x,.4555,HD+.72+z) for x,z in I],[tuple(range(len(I)))],glow('haloG','glassC.png',.85,(.22,1,.36),1.3),False); uv=hl.data.uv_layers.new(); hl.lightgroup='rune'
 for i,l in enumerate(hl.data.loops): x,z=I[l.vertex_index]; uv.data[i].uv=(x/.80+.5,z/1.72)
-FRONT=set(D)-BEFORE|set(DOOM)
+FRONT=set(D)-BEFORE|set(DOOM)|{SHEET}
 # ---- windows far behind
 WY=15; Wz=.55
 def window(n,cx,w,h,img,power,g):
@@ -88,7 +90,7 @@ mid=lambda o:o.matrix_world@(sum((v.co for v in o.data.vertices),V())/len(o.data
 for i in range(K+1):
     q=c0.lerp(c1,(i+.6)/(K+1.2)); q.z-=.012+.070*(1-(2*i/K-1)**2); hit,loc,*_=sc.ray_cast(dg,V((q.x,-1.2,q.z)),V((0,1,0))); CH.append(V((q.x,(loc.y if hit else q.y)-.009,q.z)))
 for i in range(K):
-    a,b=CH[i],CH[i+1]; m=(a+b)/2; d=(b-a).normalized(); s=V((0,-1,0)).cross(d).normalized() if i%2 else V((0,-1,0)); h=(b-a).length*.80; o=pipe(f'link{i}',[m+d*(cos(q)*h)+s*(sin(q)*.0066) for q in [2*pi*j/14 for j in range(14)]],.0030,X.get('gold') or BR,True); FRONT.add(o); DOOM.append(o)
+    a,b=CH[i],CH[i+1]; m=(a+b)/2; d=(b-a).normalized(); s=V((0,-1,0)).cross(d).normalized() if i%2 else V((0,-1,0)); h=(b-a).length*.80; o=pipe(f'link{i}',[m+d*(cos(q)*h)+s*(sin(q)*.0066) for q in [2*pi*j/14 for j in range(14)]],.0030,X['steel'],True); FRONT.add(o); DOOM.append(o)
 m=X['tunic']; N=m.node_tree; old=[n for n in N.nodes if n.type=='BUMP'][0]; g=N.nodes.new('ShaderNodeNewGeometry'); mp=N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(9,9,2.2); mp.inputs['Rotation'].default_value=(0,.25,0); ns=N.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=1.4; ns.inputs['Detail'].default_value=3; ns.inputs['Distortion'].default_value=.6; bp=N.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.8; bp.inputs['Distance'].default_value=.045
 N.links.new(g.outputs['Position'],mp.inputs[0]); N.links.new(mp.outputs[0],ns.inputs['Vector']); N.links.new(ns.outputs['Fac'],bp.inputs['Height']); N.links.new(bp.outputs[0],old.inputs['Normal'])
 # ---- the circle on the floor
@@ -98,12 +100,12 @@ def area(n,loc,to,size,e,col,g,spread=180):
     l=bpy.data.lights.new(n,'AREA'); l.size=size; l.energy=e; l.color=col; l.spread=rad(spread); o=link(D.new(n,l)); o.location=loc; o.rotation_euler=(V(to)-V(loc)).to_track_quat('-Z','Y').to_euler(); o.lightgroup=g; o.visible_camera=False; o.visible_glossy=True; return o
 C=(0,-.25,HD+.95)
 KC=bpy.data.collections.new('him')
-for o in DOOM: KC.objects.link(o)
+for o in DOOM+[SHEET]: KC.objects.link(o)
 def his(o): o.light_linking.receiver_collection=KC; return o
 for x,s in ((-1,'L'),(1,'R')):
     his(area('rim'+s,(x*1.9,1.5,HD+2.6),C,.7,150,(.86,1,.50),'win'+s)); his(area('top'+s,(x*.9,1.2,HD+3.4),(0,-.3,HD+1.2),.6,60,(.86,1,.55),'win'+s)); his(area('side'+s,(x*3.6,-1.2,HD+2.2),C,1.0,34,(.62,1,.60),'win'+s))
-    his(area('warm'+s,(x*1.55,-1.3,HD+1.35),(0,-.4,HD+.75),.35,10,(1,.56,.24),'lamp'))
-his(area('under',(0,-3.0,.22),(0,-.3,HD+.7),1.6,44,(.10,1,.30),'rune')); area('underS',(0,-3.2,.10),(0,-.6,HD+.2),2.2,14,(.10,1,.30),'rune'); his(area('fill',(-1.6,-6,3.2),C,2.0,14,(.80,.88,1),'lamp'))
+    his(area('warm'+s,(x*1.55,-1.3,HD+1.35),(0,-.4,HD+.75),.35,10,(1,.76,.52),'lamp'))
+his(area('under',(0,-3.0,.22),(0,-.3,HD+.7),1.6,44,(.10,1,.30),'rune')); area('underS',(0,-3.2,.10),(0,-.6,HD+.2),2.2,14,(.10,1,.30),'rune'); his(area('fill',(-1.6,-6,3.2),C,2.0,46,(.84,.95,.90),'lamp'))
 for o in D:
     if o.type=='LIGHT' and not o.lightgroup: o.lightgroup='lamp'
 for o in DOOM:

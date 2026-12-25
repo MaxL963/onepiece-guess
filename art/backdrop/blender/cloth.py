@@ -1,4 +1,4 @@
-# Hood, cloak and tunic fall on him as real cloth. Saves doom.blend
+# Mantle, cloak and tunic fall on him as real cloth. Saves doom.blend
 import bpy,sys,time
 S=sys.argv[-1]; FR=int(sys.argv[-2]) if sys.argv[-2].isdigit() else 60; sys.path.insert(0,S+'/blender')
 from kit import *; from mathutils.bvhtree import BVHTree; from mathutils import noise
@@ -9,20 +9,13 @@ def join(name,obs):
     import bmesh; bm=bmesh.new()
     for o in obs: bm.from_mesh(solid(o))
     me=bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); return link(D.new(name,me))
-# mask back on the face: eyes sit where the mask's own sockets are
-m=D['mask']; dgm=solid(m); bv=BVHTree.FromPolygons([v.co for v in dgm.vertices],[p.vertices[:] for p in dgm.polygons]); c=m.location; R3=m.rotation_euler.to_matrix()
-def face(x,z):
-    q=c+R3@V((x,-.4,z)); h=bv.ray_cast(q,R3@V((0,1,0))); return h[0] if h[0] else q+R3@V((0,.3,0))
-for s,x in (('L',1),('R',-1)):
-    for n,z in (('socket',.022),('eye',.022)):
-        o=D[n+s]; p=sum((v.co for v in o.data.vertices),V())/len(o.data.vertices); q=face(x*.038,z)+R3@V((0,.004 if n=='socket' else -.004,0)); o.data.transform(M.Translation(q-p))
-for i in range(5): o=D[f'grille{i}']; p=sum((v.co for v in o.data.vertices),V())/len(o.data.vertices); o.data.transform(M.Translation(face((i-2)*.0105,-.060)+R3@V((0,.003,0))-p))
+m=D['mask']
 rig=D['rig']; on,_=carry(rig,'chest'); put,_=carry(rig,'head')
-plates=[o for o in D if o.type=='MESH' and o.name.startswith(('pauld','upper','elbow','cuff','thigh','knee','greave','palm','back','fL','fR','breast','belt'))]
+plates=[o for o in D if o.type=='MESH' and o.name.startswith(('pauld','upper','elbow','cuff','thigh','knee','greave','palm','back','fL','fR','breast','belt','cowl'))]
 col=join('solid',[body,m]+plates); r=col.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=.013; r2=col.modifiers.new('s','SMOOTH'); r2.iterations=3
 me=solid(col); D.remove(col); col=link(D.new('solid',me)); print('collider',len(me.vertices),round(time.time()-T0,1),'s')
 SEAT=.478
-walls=[box('w0',(0,.10,SEAT-.25),(1.30,.66,.5),None,bev=0),box('w1',(0,.50,1.3),(1.6,.16,2.6),None,bev=0),box('w2',(0,0,-.05),(4,4,.1),None,bev=0),box('w3',(.70,.05,.45),(.15,.72,.9),None,bev=0),box('w4',(-.70,.05,.45),(.15,.72,.9),None,bev=0)]
+walls=[box('w5',(0,-.305,.235),(1.1,.10,.47),None,bev=0),box('w0',(0,.10,SEAT-.25),(1.30,.66,.5),None,bev=0),box('w1',(0,.50,1.3),(1.6,.16,2.6),None,bev=0),box('w2',(0,0,-.05),(4,4,.1),None,bev=0),box('w3',(.70,.05,.45),(.15,.72,.9),None,bev=0),box('w4',(-.70,.05,.45),(.15,.72,.9),None,bev=0)]
 for o in [col]+walls:
     c_=o.modifiers.new('c','COLLISION'); o.collision.thickness_outer=.006; o.collision.thickness_inner=.03; o.collision.cloth_friction=14; o.collision.damping=.6
 def fall(o,pins,frames,**k):
@@ -40,45 +33,41 @@ def sheet(name,nu,nv,f,mt,keep=None):
         import bmesh; bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bm.to_mesh(o.data); bm.free()
     return o
 part=sys.argv[-3] if len(sys.argv)>3 else 'all'
-jobs=part.split(',') if part!='all' else ['tunic','cloak','hood']
+jobs=part.split(',') if part!='all' else ['tunic','cloak','mantle']
 out=[]
 if 'tunic' in jobs: # over the lap, then down between his knees to the floor
-    W=.33; Lg=1.10; LAP=.36
+    W=.24; Lg=.84; LAP=.40
     def f(u,v):
-        x=(u-.5)*2*W; s=v*Lg; y0=-.10
+        x=(u-.5)*2*W; s=v*Lg; y0=-.09
         if s<LAP: return V((x,y0-s,.735-.10*s+.012*sin(u*19)*(.2+v)))
-        return V((x*lerp(1,1.12,clamp((s-LAP)*2)),y0-LAP-.030*cos(u*30)*clamp((s-LAP)*4),.699-(s-LAP)))
-    o=sheet('tunic',58,92,f,X['tunic'],lambda u,v:abs(u-.5)*2*W<lerp(.185,.235,clamp(v*Lg/.9)))
-    out.append(fall(o,{v.index:1 for v in o.data.vertices if v.co.y>-.115},FR,bend=5,stiff=30,self=False,mass=.5))
+        return V((x*lerp(1,1.12,clamp((s-LAP)*2)),y0-LAP-.022*cos(u*24)*clamp((s-LAP)*4),.695-(s-LAP)))
+    o=sheet('tunic',58,92,f,X['tunic'],lambda u,v:abs(u-.5)*2*W<lerp(.18,.20,v))
+    out.append(fall(o,{v.index:1 for v in o.data.vertices if v.co.y>-.105},FR,bend=5,stiff=30,self=False,mass=.5))
 if 'cloak' in jobs:
     def f(u,v):
-        a=rad(lerp(-10,190,u)); sn=max(0,sin(a)); p=on((.128*cos(a),-.392+.222*sn,1.035+.11*sn)); d=V((cos(a)*.8,max(.62,sin(a)),0)).normalized(); Ln=lerp(1.30,1.0,sn**1.5); s=v*Ln # it falls behind his arms, so that they stay free
-        up=min(s,.16); z=p.z+up*1.05; k=max(0,s-.10)
-        tx=((.575-abs(p.x))/abs(d.x)) if abs(d.x)>1e-3 else 9; ty=((.365-p.y)/d.y) if d.y>1e-3 else 9; t=min(tx,ty)
+        a=rad(lerp(-10,190,u)); sn=max(0,sin(a)); p=on((.128*cos(a),-.392+.222*sn,1.035+.11*sn)); d=V((cos(a),max(.36,sin(a)),0)).normalized(); Ln=lerp(1.42,1.05,sn**1.5); s=v*Ln # over his shoulders, then down behind his arms
+        up=min(s,.13); z=p.z+up*1.05; k=max(0,s-.06)
+        tx=((.42-abs(p.x))/abs(d.x)) if abs(d.x)>1e-3 else 9; ty=((.365-p.y)/d.y) if d.y>1e-3 else 9; t=min(tx,ty)
         q=p+d*min(k,t); z-=max(0,k-t); w=.010*sin(u*64+noise.noise(V((u*9,1,1)))*4)*clamp(v*3)
         return V((q.x,q.y+w*abs(d.x),z+w))
     o=sheet('cloak',108,70,f,X['wool'])
     out.append(fall(o,{i:1 for i in range(108*2)},FR,bend=1.1,mass=.45,self=False,q=6))
-if 'hood' in jobs:
-    NU,NV=92,58
-    def f(u,v): # u: from one side of the chest over the head to the other; v: from the rim over the brow to the nape
-        a=lerp(-1,1,u); th=abs(a); sg=1 if a>0 else -1
-        # an arch: straight sides, round top
-        k=clamp((1-th)/.62); ang=k*pi/2; w=lerp(.150,.165,sin(pi*min(1,v*1.3)))*(1-.55*v**5); top=1.452+.020*sin(pi*v)-.10*v**4; mid=1.235
-        if th>.38: q=(th-.38)/.62; x=lerp(w,lerp(.118,.23,min(1,v*1.7)),q**1.4); z=lerp(mid,lerp(1.045,1.135,min(1,v*1.6)),q)
-        else: ang=(1-th/.38)*pi/2; x=w*cos(ang); z=mid+(top-mid)*sin(ang)
-        y0=-.585+.03*(1-min(1,(z-1.04)/.3)) + .10*clamp((1.24-z)/.2); y1=-.215+.10*clamp((1.30-z)/.2); y=lerp(y0,y1,v**.9)
-        fold=.007*sin(v*26+th*5+noise.noise(V((u*4,v*4,3)))*3)*clamp(v*5)*clamp((1-v)*6)
-        q=V((sg*(x+fold),y-.030*(1-v)*clamp((z-1.2)/.1),z+fold*.8-.045*(1-v)**2*clamp((z-1.2)/.2))); k=clamp((q.z-1.10)/.16); return on(q).lerp(put(q),k*k*(3-2*k))
-    o=sheet('hood',NU,NV,f,X['wool'])
-    pin={}
+if 'mantle' in jobs: # a short cape over his shoulders, open at the front between the clasps. Laid by walking outward from his neck: along what is below, and down where that falls away
+    nk=rig.matrix_world@rig.pose.bones['neck'].head; NU,NV=168,48; bv=BVHTree.FromPolygons([v.co for v in col.data.vertices],[p.vertices[:] for p in col.data.polygons]); g=[]
+    def under(x,y): h=bv.ray_cast(V((x,y,nk.z+.16)),V((0,0,-1)),.6); return h[0].z+.016 if h[0] else -9
+    for i in range(NU):
+        u=i/(NU-1); a=rad(lerp(-66,246,u)); L=lerp(.17,.43,clamp((sin(a)+.90)/.75)**.8); r=.10; z=nk.z+.045; ds=L/(NV-1); at=lambda r:(nk.x+cos(a)*r*(1+.06*abs(cos(a))),nk.y+.01+sin(a)*r*.92); line=[]
+        for j in range(NV):
+            line.append((*at(r),z)); h=under(*at(r+ds))
+            if h>z-1.3*ds: d=clamp((h-z)/ds,-1.3,.9); k=(1+d*d)**-.5; r+=ds*k; z+=ds*d*k
+            else: r+=.22*ds; z-=.975*ds; z=max(z,under(*at(r)))
+        g.append(line)
+    for _ in range(6): g=[[tuple((g[max(0,i-1)][j][q]+g[min(NU-1,i+1)][j][q]+g[i][max(0,j-1)][q]+g[i][min(NV-1,j+1)][q]+2*g[i][j][q])/6 for q in range(3)) for j in range(NV)] for i in range(NU)]
+    vs=[]
     for j in range(NV):
         for i in range(NU):
-            u=i/(NU-1); v=j/(NV-1); w=max(0,1-v/.05) if .12<u<.88 else (1 if v<.12 else 0)
-            if u in(0,1) or i in (1,NU-2): w=1
-            if j>=NV-2: w=1
-            if w>0: pin[j*NU+i]=w
-    out.append(fall(o,pin,max(30,FR//2),bend=.35,stiff=14))
+            u=i/(NU-1); a=rad(lerp(-66,246,u)); v=j/(NV-1); w=sin(u*58+noise.noise(V((u*6,v*1.5,2)))*5)*.013*v**1.3; x,y,z=g[i][j]; vs.append((x+cos(a)*(w+.006),y+sin(a)*(w+.006),z+.4*abs(w)+.004*noise.noise(V((x*14,y*14,1)))))
+    out.append(mesh('mantle',vs,[(j*NU+i,j*NU+i+1,(j+1)*NU+i+1,(j+1)*NU+i) for j in range(NV-1) for i in range(NU-1)],X['wool']))
 for o in [col]+walls: D.remove(o)
 for o in out: bpy.data.libraries.write(S+f'/blender/{o.name}.blend',{o},fake_user=True)
 print('done',round(time.time()-T0,1),'s')
