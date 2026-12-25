@@ -1,7 +1,7 @@
 // Switching games on Home and Friends: Doctor Doom breaks One Piece's picture, Nika's sun burns through Doom's hall (both in backdrop.js). Without WebGL: the other world opens through a growing circle.
 const morph = (() => {
   let stop = () => {};
-  const api = { run, stop: () => stop(), power: null }; // backdrop.js sets power
+  const api = { run, stop: () => stop(), power: null, hold: undo => { stop = () => { stop = () => {}; undo(); }; } }; // backdrop.js sets power, and holds here what must end when the page changes
   function run(op, mcu, toMcu) {
     stop();
     const from = toMcu ? op : mcu, to = toMcu ? mcu : op, root = document.documentElement;

@@ -166,6 +166,72 @@ const fs = require('node:fs');
   for (const from of [0, 95, 230]) assert.equal(new Set(lineup(pool, 7, from)).size, pool.length, 'everyone is in the line once');
 }
 
+// boss fight, higher or lower, your own bounty
+{
+  const { BOSS, blow, ASKS, MOST, question, LADDER, rung, reward, rivals } = require('./game.js'), worlds = { op: CHARS, mcu: MCU.CHARS };
+  for (const g in worlds) for (const tier of ['known', 'mid']) {
+    const pool = worlds[g].filter(c => c[tier]);
+    for (const kind of ASKS[g]) for (let i = 0, used = new Set(); i < 25; i++) {
+      const q = question(kind, pool, QUOTES[g], used), c = q.options[q.right], most = MOST[kind];
+      assert(q.options.length === 4 && new Set(q.options).size === 4 && c && !used.has(c.name), g + ' ' + kind + ': four answers, a new one right');
+      if (most) assert.equal(q.options.filter(o => most(o) >= most(c)).length, 1, kind + ': only one is right');
+      if (kind === 'quote') assert(q.options.filter(o => QUOTES[g][o.name]?.includes(q.quote)).length === 1 && q.quote.length <= 120, q.quote);
+      used.add(c.name);
+    }
+    const seen = [];
+    for (let i = 0, now; i < 60; i++) { const c = rung(worlds[g], LADDER[g], now, seen); assert(!now || LADDER[g](c) !== LADDER[g](now)); assert(!seen.slice(-40).includes(c.name), 'back too soon'); seen.push(c.name); now = c; }
+  }
+  assert.deepEqual([blow(1), blow(.76), blow(.75), blow(0)], [150, 150, 120, 60], 'faster hits harder');
+  assert(BOSS.health / blow(1) >= 8 && BOSS.health / blow(0) <= 20, 'a fight is 8 to 20 right answers');
+  assert.deepEqual([{ won: true, n: 1 }, { won: true, n: 5, mode: 'daily' }, { won: true, n: 40 }, { won: false, n: 1 }, null].map(reward), [100e6, 120e6, 10e6, 0, 0]);
+  const [below, above] = rivals(CHARS, 1.1e9); assert(below.bounty <= 1.1e9 && above.bounty > 1.1e9);
+  assert.deepEqual([rivals(CHARS, 0)[0], rivals(CHARS, 1e12)[1]], [undefined, undefined], 'nobody below nothing, nobody above everyone');
+}
+
+// duels, the boss of the week, what can be earned
+{
+  const { DUEL, duelPlan, readRun, settle, paid, ASKS, VILLAINS, villain, weekOf, weekEnds, earned, joinDuels, blow } = require('./game.js');
+  for (const [g, chars] of [['op', CHARS], ['mcu', MCU.CHARS]]) {
+    for (let seed = 1; seed < 60; seed++) {
+      const p = duelPlan(seed * 7919, chars, QUOTES[g], ASKS[g]), again = duelPlan(seed * 7919, chars, QUOTES[g], ASKS[g]);
+      assert.deepEqual([p.answer.name, p.asks.map(q => [q.kind, q.right, q.quote, q.options.map(c => c.name)])], [again.answer.name, again.asks.map(q => [q.kind, q.right, q.quote, q.options.map(c => c.name)])], 'both players get the same duel');
+      assert(p.asks.length === DUEL.asks && p.asks.every(q => q.options.length === 4 && q.options[q.right]), 'ten whole questions');
+    }
+    for (const n of VILLAINS[g]) assert(chars.find(c => c.name === n)?.known, n + ' is well-known');
+    assert(new Set(Array.from({ length: 26 }, (_, w) => villain(g, w).name)).size === VILLAINS[g].length);
+  }
+  const monday = Date.UTC(2026, 11, 28); assert.equal(weekOf(monday), weekOf(monday - 1) + 1); assert.equal(weekEnds(weekOf(monday - 1)), monday);
+  const plan = duelPlan(5, CHARS, QUOTES.op, ASKS.op), right = i => plan.asks[i].right, wrong = i => (right(i) + 1) % 4;
+  const run = (steps, time = 9) => readRun({ begun: 0, mid: time, steps }, plan), a = run(`Nami\nUsopp\n=won\n?\n${right(0)} 0.9\n?\n${wrong(1)} 0.9\n?\n-1 0\n!`), b = run(`Nami\n=won\n?\n${right(0)} 0.5\n!`);
+  assert.deepEqual([a.guesses, a.over, a.hits, a.closed, a.asking], [['Nami', 'Usopp'], 'won', [blow(1), 0, 0], true, false]);
+  assert.deepEqual(settle(a, b), { first: 'b', total: { a: 150, b: 100 + DUEL.bonus }, best: 'b' }, 'fewer guesses, a head start');
+  assert.equal(settle(run('Nami\n=won\n!', 5), run('Usopp\n=won\n!', 9)).best, 'a', 'as many guesses: the quicker one'); assert.equal(settle(run('=lost\n!'), run('=lost\n!')).best, '', 'a draw');
+  assert(run('Nami\n=won\n?\n').asking && !run('Nami\n').over && !run('').guesses.length && run(`=won\n?\n${right(0)} 99\n`).hits[0] === blow(1), 'an impossible answer hits no harder than the best one');
+  // second accounts do not pay
+  const day = 864e5, win = (at, rival, more) => ({ at: at * day, rival, res: 'won', worth: 2e8, ...more });
+  assert.equal(paid([win(1, 'x'), win(2, 'x'), win(7.9, 'x'), win(8, 'x')]).length, 2, 'the same rival pays once a week'); assert.equal(paid(['p', 'q', 'r', 's', 't'].map((r, i) => win(3 + i / 10, r))).length, 3, 'three a day');
+  assert.equal(paid([win(1, 'x', { worth: 0 }), win(1, 'y', { res: 'lost' }), win(1, 'z', { res: '' })]).length, 0, 'fresh accounts, lost and open duels pay nothing');
+  assert.deepEqual(earned({ gear5: 1, streak: 7, rivals: 5 }), ['cloud', 'red', 'rookie', 'supernova']);
+  const open = { at: 5, rival: 'x', mine: 'a' }, done = { ...open, res: 'won', me: { n: 1 } }; assert.deepEqual(joinDuels([open], [done]), [done]); assert.deepEqual(joinDuels([done], [open, { at: 6, rival: 'x', mine: 'a' }]).length, 2); assert.deepEqual(joinDuels(null, 'broken'), []);
+}
+
+// one player on two devices: nothing is lost, nothing counts twice
+{
+  const { join } = require('./game.js'), r = (day, name, n = 3) => ({ mode: 'daily', day, name, won: true, n });
+  const a = { op: { log: [r(1, 'Nami'), r(3, 'Sanji')], stats: { streak: 1, best: 4, last: 3 }, bosses: { won: 2, tries: 5, best: 40000 }, daily: { day: 3, guesses: ['x'], over: 'won' } }, mcu: {}, wanted: { photo: 'old', at: 5 } };
+  const b = { op: { log: [r(1, 'Nami'), r(2, 'Usopp')], stats: { streak: 2, best: 2, last: 2 }, bosses: { won: 1, tries: 9 }, daily: { day: 3, guesses: ['x', 'y'], over: '' } }, mcu: { ladder: { best: 3, total: 9 } }, wanted: { photo: 'new', at: 6 } };
+  const both = join(a, b);
+  assert.deepEqual(both.op.log.map(x => x.name), ['Nami', 'Usopp', 'Sanji']);
+  assert.deepEqual([both.op.stats, both.op.bosses, both.op.daily.over, both.mcu.ladder.total, both.wanted.photo], [{ streak: 1, best: 4, last: 3 }, { won: 2, tries: 9, raids: 0, best: 40000, paid: 0, day: 0, raidsPaid: 0, raidDay: 0 }, 'won', 9, 'new']);
+  assert.deepEqual(join(both, both), both, 'joining again changes nothing'); assert.deepEqual(join(both, a), both); assert.deepEqual(join(both, b), both);
+  assert.deepEqual(join(null, a).op, a.op); assert.deepEqual(join(a, {}).op, a.op); assert.deepEqual(join({ op: { log: 'broken' } }, a).op.log, a.op.log);
+  const newer = { ...a, jjk: { log: [r(1, 'Panda')], bosses: { won: 1 }, later: 5 } }; assert.deepEqual([join(a, newer).jjk, join(newer, a).jjk], [newer.jjk, newer.jjk], 'a world this version does not know is kept');
+  const { fell, RAID } = require('./game.js'), first = fell(undefined, 7), again = fell(first, 7), next = fell(again, 8);
+  assert.deepEqual([first, again, next].map(b => [b.won, b.paid]), [[1, 1], [2, 1], [3, 2]], 'a boss pays once a day'); assert.equal(fell({ won: 1, paid: 1, day: 9 }, 8).paid, 1, 'and not for a clock set back');
+  const raided = fell(fell(first, 7, RAID), 7, RAID); assert.deepEqual([raided.raids, raided.raidsPaid, raided.won, raided.paid], [2, 1, 1, 1], 'raids too, apart from the fight alone');
+  const twice = { op: { log: [r(1, 'Nami'), r(1, 'Nami')] } }; assert.equal(join(twice, twice).op.log.length, 2, 'the same result twice on one day stays two');
+}
+
 // rooms
 {
   const { applyChange, standings, goal } = require('./room.js');
@@ -190,7 +256,7 @@ const fs = require('node:fs');
   m.round.answer = '120';
   assert.deepEqual([standings(m, 123000).winner, standings(m, 124000).winner.id], [undefined, 'b'], 'the host set two minutes');
   assert.equal(standings(null).host, undefined);
-  assert.equal(Object.keys(JSON.parse(fs.readFileSync('firebase-rules.json', 'utf8')).rules).join(), 'rooms,keys,names,scores', 'nothing else is open');
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync('firebase-rules.json', 'utf8')).rules).join(), 'rooms,keys,names,scores,logins,accounts,runs,duels,quiet,weeks', 'nothing else is open');
 }
 // Turning a phone moves the scene the way the phone turns, however it is held.
 {
@@ -204,7 +270,7 @@ const fs = require('node:fs');
   near(turned(pose(0, 0, -90), pose(350, 0, -90), 90), [d, 0], 'on its left side, turn right');
   near(turned(pose(0, 89.9, 0), pose(180, 89.9, 180)), [0, 0], 'upright, the angles jump but the phone does not');
 }
-for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'room.js', 'app.js', 'backdrop.js', 'scene-op.js', 'scene-mcu.js', 'style.css']) {
+for (const f of ['lang.js', 'data.js', 'mcu.js', 'quotes.js', 'quotes-th.js', 'game.js', 'morph.js', 'room.js', 'account.js', 'app.js', 'sound.js', 'backdrop.js', 'scene-op.js', 'scene-joyboy.js', 'scene-mcu.js', 'scene-emperor.js', 'scene-coronation.js', 'style.css']) {
   const v = require('node:crypto').createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   assert(fs.readFileSync('index.html', 'utf8').includes(`${f}?v=${v}"`), `index.html needs ${f}?v=${v} (build-data.mjs sets it)`);
 }

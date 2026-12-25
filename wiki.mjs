@@ -72,7 +72,7 @@ export function stampVersions() {
   const version = f => createHash('sha256').update(fs.readFileSync(f, 'utf8').replace(/\r/g, '')).digest('hex').slice(0, 8);
   // the still pictures first: their versions are part of the files stamped after them
   for (const f of ['style.css', 'backdrop.js']) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/((?:doom|nika)\.webp)(?:\?v=\w+)?/g, (_, p) => `${p}?v=${version(p)}`));
-  fs.writeFileSync('index.html', fs.readFileSync('index.html', 'utf8').replace(/((?:lang|data|mcu|quotes|quotes-th|game|morph|room|app|backdrop|scene-op|scene-mcu)\.js|style\.css)\?v=\w+/g, (_, f) => `${f}?v=${version(f)}`));
+  fs.writeFileSync('index.html', fs.readFileSync('index.html', 'utf8').replace(/((?:lang|data|mcu|quotes|quotes-th|game|morph|room|account|app|sound|backdrop|scene-op|scene-joyboy|scene-mcu|scene-emperor|scene-coronation)\.js|style\.css)\?v=\w+/g, (_, f) => `${f}?v=${version(f)}`));
 }
 // After editing the page by hand: node wiki.mjs
 if (process.argv[1]?.endsWith('wiki.mjs')) stampVersions();

@@ -2,7 +2,7 @@
 import bpy,sys,math,os
 S=sys.argv[-1]; NAME=sys.argv[-2]; SAMP=int(sys.argv[-3]); WID=int(sys.argv[-4]); sys.path.insert(0,S+'/blender')
 from kit import *; import cam, json, numpy as np; from cam import W,H,X0,OFF,BOX,F,CX,HOR,CAMY,CAMZ,at
-bpy.ops.wm.open_mainfile(filepath=S+'/blender/doom.blend'); X=stuff(); D=bpy.data.objects; sc=cam.gpu(SAMP); vl=bpy.context.view_layer; ART=S+'/art/out/'
+EMP=NAME.startswith('emperor'); bpy.ops.wm.open_mainfile(filepath=S+f"/blender/{'emperor' if EMP else 'doom'}.blend"); X=stuff(); D=bpy.data.objects; sc=cam.gpu(SAMP); vl=bpy.context.view_layer; ART=S+'/art/out/'
 for n in ('rig','body'): D.remove(D[n])
 STEP=.20; NS=7; HD=STEP*NS; FK=2.4*W/1920 # seven steps; the throne is drawn finer than the hall
 BIG=1.12; DOOM=[o for o in D if o.type=='MESH'] # he fills his throne
@@ -127,6 +127,7 @@ for s in (0,1):
     rivets(f'hs{s}',[at(*e([(350,614+4.6*i)])[0],12.735) for i in range(22) if abs(614+4.6*i-639)>5],.014,GOLD); 
     for i,(cx,cy,r0,t0) in enumerate(((362,634,6.5,.6),(361,645,5,2.4),(364,625,4.5,-.9),(363,655,4,3.4),(357.5,639,3.6,1.6))): line(f'curl{s}{i}',e([(cx+cos(t0+t*.5)*r0*(1-t/15),cy+sin(t0+t*.5)*r0*(1-t/15)) for t in range(14)]),12.73,.012,BR)
 line('hf',[(355,610.5),(382.5,610.5)],12.72,.007,GOLD); line('spike',[(368.75,613),(368.75,664)],12.73,.013,BR); ball('boss',at(368.75,639,12.74),.055,mat('headb',(.10,.060,.028),1,.35,worn=.7),1.5,.5,1)
+if EMP: import palace; palace.room(globals()) # the same hall in marble and gold
 FRONT=set(D)-BEFORE|set(DOOM)|{SHEET}
 for o in D:
     if o.type in ('MESH','CURVE') and GOLD in list(o.data.materials): o.lightgroup='lamp'
@@ -175,6 +176,7 @@ l=bpy.data.lights.new('skyC','SUN'); l.energy=8; l.angle=rad(1.6); l.color=(1,.8
 K=bpy.data.collections.new('stopsC'); s.light_linking.blocker_collection=K
 for o in FRONT:
     if o.type in ('MESH','CURVE'): K.objects.link(o)
+if EMP: palace.light(area)
 for o in D:
     if o.type=='LIGHT' and not o.lightgroup: o.lightgroup='lamp'
 for o in DOOM:
@@ -187,7 +189,7 @@ sc.world=bpy.data.worlds.new('w'); sc.world.use_nodes=True; sc.world.node_tree.n
 # ---- camera: he stands right of the middle, straight lines stay straight
 c=cam.camera((0,CAMY,CAMZ),(0,0,CAMZ),F/W*36,'eye'); c.data.sensor_width=36; c.data.sensor_fit='HORIZONTAL'; c.data.shift_x=-(X0-W/2)/W; c.data.shift_y=-(H/2-HOR)/W; c.data.clip_end=80
 sc.render.resolution_x=WID; sc.render.resolution_y=round(WID*H/W); sc.cycles.max_bounces=6; sc.cycles.diffuse_bounces=3; sc.cycles.glossy_bounces=4; sc.cycles.transparent_max_bounces=12; sc.cycles.sample_clamp_indirect=4; sc.cycles.caustics_reflective=False; sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=.02; sc.cycles.use_denoising=False
-if '-save' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=S+'/blender/hall.blend')
+if '-save' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=S+f"/blender/hall-{NAME}.blend"); sys.exit() # for film.py
 # ---- passes through the denoiser, each to its own file
 vl.use_pass_z=True; vl.use_pass_ambient_occlusion=True; sc.world.light_settings.distance=.55; vl.use_pass_object_index=True
 for o in D: o.pass_index=1 if o in DOOM else 2 if o.type!='LIGHT' and o.lightgroup else 0 # 2: shines by itself

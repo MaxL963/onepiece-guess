@@ -1,0 +1,30 @@
+<script type="module">
+// For Emperor Doom: his cape (white cloth, grey embroidery, his wheel) and the gold relief of the throne's back, both as color and as height
+const TAU=Math.PI*2,R=(()=>{let s=7;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647)}})();
+const page=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d')};
+const save=(g,n)=>new Promise(r=>g.canvas.toBlob(async b=>{await fetch('/save/'+n+'.png',{method:'POST',body:b});r()},'image/png'));
+function wheel(g,x,y,r,w,ink){ // rings, eight spokes that end in points, two squares laid over each other
+  g.save();g.translate(x,y);g.strokeStyle=g.fillStyle=ink;g.lineWidth=w;g.lineJoin='miter';
+  for(const k of [1,.86,.40,.16]){g.beginPath();g.arc(0,0,r*k,0,TAU);g.stroke()}
+  for(const a of [0,TAU/8]){g.beginPath();for(let i=0;i<4;i++)g.lineTo(Math.cos(a+i*TAU/4)*r*.86,Math.sin(a+i*TAU/4)*r*.86);g.closePath();g.stroke()}
+  for(let i=0;i<8;i++){const a=i*TAU/8,c=Math.cos(a),s=Math.sin(a),l=i%2?1.12:1.34;g.beginPath();g.moveTo(c*r*.16,s*r*.16);g.lineTo(c*r*l,s*r*l);g.stroke();g.beginPath();g.moveTo(c*r*(l+.12),s*r*(l+.12));g.lineTo(c*r*l-s*r*.09,s*r*l+c*r*.09);g.lineTo(c*r*l+s*r*.09,s*r*l-c*r*.09);g.fill()}
+  g.restore()}
+{ // the cape: across from the edge at his body (left) to the outer edge, down from the shoulder to the hem
+  const g=page(1024,1024);g.fillStyle='#dcd8d6';g.fillRect(0,0,1024,1024);
+  g.strokeStyle='rgba(120,112,122,.50)';g.lineWidth=2.2; // damask: a net of pointed arches with small wheels in it
+  for(let y=-1;y<15;y++)for(let x=-1;x<13;x++){const X=x*84+(y&1?42:0),Y=y*76;g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+40,Y+22,X+42,Y+76);g.quadraticCurveTo(X+2,Y+54,X,Y);g.moveTo(X,Y);g.quadraticCurveTo(X-40,Y+22,X-42,Y+76);g.stroke();g.beginPath();g.arc(X,Y+62,11,0,TAU);g.moveTo(X-19,Y+62);g.lineTo(X+19,Y+62);g.moveTo(X,Y+43);g.lineTo(X,Y+81);g.stroke()}
+  g.fillStyle='rgba(158,148,160,.34)';g.fillRect(0,0,150,1024);g.fillRect(0,890,1024,134); // borders, darker
+  g.strokeStyle='rgba(92,84,96,.75)';g.lineWidth=5;for(const x of [150,132])g.strokeRect(x,-20,1100,910+(150-x));
+  g.lineWidth=3;for(let i=0;i<22;i++){g.beginPath();g.moveTo(40,i*44+8);g.lineTo(75,i*44+26);g.lineTo(110,i*44+8);g.lineTo(75,i*44-10);g.closePath();g.stroke()}
+  for(let i=0;i<22;i++){g.beginPath();g.moveTo(160+i*42,950);g.lineTo(178+i*42,985);g.lineTo(196+i*42,950);g.lineTo(178+i*42,915);g.closePath();g.stroke()}
+  for(const [x,y,r] of [[470,430,112],[610,760,88]]){g.fillStyle='rgba(222,217,214,.94)';g.beginPath();g.arc(x,y,r*1.5,0,TAU);g.fill();wheel(g,x,y,r,9,'#2f2a35')}
+  await save(g,'cape')}
+{ // the relief: white is high
+  const g=page(512,1536),W=512,H=1536;g.fillStyle='#4a4a4a';g.fillRect(0,0,W,H);g.lineJoin='miter';
+  const line=(p,w,c='#e8e8e8')=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();p.forEach(q=>g.lineTo(...q));g.stroke();},both=(p,w,c)=>{line(p,w,c);line(p.map(([x,y])=>[W-x,y]),w,c)};
+  both([[22,0],[22,H]],22);both([[52,0],[52,H]],7);
+  for(let y=-60;y<H;y+=192){both([[60,y],[130,y+60],[130,y+132],[60,y+192]],12);both([[256,y+16],[176,y+66],[176,y+126],[256,y+176]],12);both([[130,y+60],[176,y+66]],8);both([[130,y+132],[176,y+126]],8);both([[256,y+58],[214,y+96],[256,y+134]],9);line([[256,y+176],[256,y+208]],9);both([[60,y+96],[130,y+96]],7)}
+  for(const [y,r] of [[430,168],[1130,150]]){g.fillStyle='#3a3a3a';g.beginPath();g.arc(256,y,r*1.22,0,TAU);g.fill();g.strokeStyle='#f4f4f4';g.lineWidth=16;g.stroke();wheel(g,256,y,r*.82,13,'#fff')}
+  await save(g,'relief')}
+window.done=true;
+</script>

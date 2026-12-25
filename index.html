@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0b14">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=06ee5f25">
+<link rel="stylesheet" href="style.css?v=3a38e92d">
 </head>
 <body>
 <svg hidden>
@@ -19,6 +19,7 @@
   <symbol id="i-logbook" viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 012 2v14H7a2 2 0 01-2-2zM5 18a2 2 0 012-2h12M9 8h6"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
   <symbol id="i-race" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9.500 9a2.500 2.500 0 113.700 2.200c-.8.5-1.200 1-1.200 1.800M12 16.200v.1M8 18.800h8"/></symbol>
+  <symbol id="i-raid" viewBox="0 0 24 24"><path d="M4 4l10 10M4 4v3.500L12.500 16M4 4h3.500L16 12.500M20 4L10 14M20 4v3.500L11.500 16M20 4h-3.500L8 12.500M5 14l5 5M19 14l-5 5M7.500 16.500L4 20M16.500 16.500L20 20"/></symbol>
   <symbol id="i-minute" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.500"/><path d="M12 14V9.500M9.500 2.500h5M12 2.500v4M18 7l1.500 1.500"/></symbol>
 </svg>
 
@@ -37,6 +38,7 @@
       <a href="#logbook" data-page="logbook"><svg><use href="#i-logbook"/></svg>Logbook</a>
       <a href="#settings" data-page="settings"><svg><use href="#i-settings"/></svg>Settings</a>
     </nav>
+    <a class="who-am-i" id="whoAmI" href="#account" data-page="account" hidden><img alt="" hidden><span></span></a>
     <button class="lang" id="lang"><span lang="th">TH</span><span lang="en">EN</span></button>
   </div>
 </header>
@@ -49,17 +51,19 @@
   <!-- Home: the main menu -->
   <section data-view="home" hidden>
     <div class="hero" id="hHero">
-      <canvas class="scene" data-game="op" data-art="scene-op.js?v=1c3e44ba" aria-hidden="true"></canvas>
-      <canvas class="scene" data-game="mcu" data-art="scene-mcu.js?v=37791089" aria-hidden="true"></canvas>
+      <canvas class="scene" data-game="op" data-art="scene-op.js?v=1c3e44ba" data-joyboy="scene-joyboy.js?v=fac7bbf1" aria-hidden="true"></canvas>
+      <canvas class="scene" data-game="mcu" data-art="scene-mcu.js?v=37791089" data-emperor="scene-emperor.js?v=c5c420f5" data-film="scene-coronation.js?v=68a01e81" aria-hidden="true"></canvas>
       <div class="menu">
         <nav class="games" id="games" aria-label="Choose a game"></nav>
         <h1 id="hTitle"></h1>
         <p class="lead">Name the mystery character. Every guess gives you a row of clues.</p>
+        <a class="call" id="hDuels" hidden></a>
         <a class="play" href="#daily" data-page="daily"><b id="hDaily"></b><span id="hDailyNote"></span></a>
+        <div class="levels pair"><button id="hBoss"><b>Boss fight</b><small id="hBossNote"></small></button><button id="hHigher"><b>Higher or lower</b><small>One mistake ends it</small></button><button id="hWeek"><b>Boss of the week</b><small id="hWeekNote"></small></button><button id="hDuel"><b>Duel a player</b><small>2 games, one winner</small></button></div>
         <h2>Endless practice</h2>
         <div class="levels" id="hLevels"></div>
         <h2>Play with friends</h2>
-        <div class="levels"><button id="hFriends"><b>Create or join a room</b><small>Up to 8 players</small></button><button id="hLeaders"><b>Global leaderboard</b></button></div>
+        <div class="levels pair"><button id="hFriends"><b>Create or join a room</b><small>Up to 8 players</small></button><button id="hLeaders"><b>Global leaderboard</b><small>Everyone in rooms</small></button></div>
       </div>
     </div>
     <div class="deck">
@@ -135,9 +139,10 @@
     <div class="rooms">
       <form id="fCreate">
         <h2>Create a room</h2>
-        <fieldset class="pick two" id="fModes"><legend>Game mode</legend>
+        <fieldset class="pick" id="fModes"><legend>Game mode</legend>
           <label><input type="radio" class="sr" name="fMode" value="race" checked><svg aria-hidden="true"><use href="#i-race"/></svg><span><b>First to find</b><small>One mystery character with clues. The first to name it gets 3 points, the second 2, everyone after that 1.</small></span></label>
           <label><input type="radio" class="sr" name="fMode" value="minute"><svg aria-hidden="true"><use href="#i-minute"/></svg><span><b>Name them fast</b><small>Name the characters in the pictures. The most names before time runs out wins. You set the time in the room.</small></span></label>
+          <label><input type="radio" class="sr" name="fMode" value="raid"><svg aria-hidden="true"><use href="#i-raid"/></svg><span><b>Boss raid</b><small>All of you against one boss with one big health bar. Everyone answers at the same time, and every hit counts.</small></span></label>
         </fieldset>
         <fieldset class="pick two" id="fGames"><legend>Choose a game</legend></fieldset>
         <fieldset class="pick three" id="fLevels"><legend>Level</legend></fieldset>
@@ -155,6 +160,38 @@
     </div>
   </section>
 
+  <!-- Boss fight: quick questions against the one in the scene. app.js fills the panel -->
+  <section data-view="boss" hidden>
+    <div class="hero arena" id="bHero">
+      <div class="foe" id="bFoe" hidden><b id="bName"></b><div class="health" id="bHealth" role="meter" aria-label="Health of the boss" aria-valuemin="0"><i></i></div></div>
+      <div class="card-foe" aria-hidden="true"><canvas id="bCard" width="600" height="900"></canvas></div>
+      <ul class="team" id="bTeam" aria-label="Damage of everyone" hidden></ul>
+      <div class="menu" id="bPanel" tabindex="-1"></div>
+      <section class="ranks" id="bRanks" hidden></section>
+    </div>
+  </section>
+
+  <!-- Duels: who waits, what was sent, how they ended. The games themselves use the pages above -->
+  <section data-view="duel" class="page" hidden>
+    <h1>Duels</h1>
+    <p class="lead">Challenge a player to two games: find the mystery character, then ten quick questions. Your rival gets exactly the same ones and has three days to answer.</p>
+    <div id="dShow"></div>
+    <form id="dForm" class="ask-duel" autocomplete="off"><label class="field">Name of your rival<input id="dName" type="text" maxlength="16" autocapitalize="off" autocorrect="off" spellcheck="false" required></label><div class="row" id="dGo"></div></form>
+    <p id="dSay" class="told" role="alert"></p>
+    <p class="blank" id="dNone" hidden>No duels yet. Type a name, or pick someone on the global leaderboard.</p>
+    <div id="dList"></div>
+    <label class="opt"><span><b>Open to challenges</b>Turn this off and nobody can send you a duel.</span><input type="checkbox" role="switch" id="dOpen" checked></label>
+  </section>
+
+  <!-- Higher or lower: one mistake ends it -->
+  <section data-view="higher" class="page" hidden>
+    <h1>Higher or lower</h1>
+    <p class="lead" id="uText"></p>
+    <p class="score" id="uScore" role="status"></p>
+    <div class="duo" id="uDuo"></div>
+    <section id="uEnd" class="result" aria-live="polite" hidden></section>
+  </section>
+
   <!-- Leaderboard: rounds played in rooms, by everyone -->
   <section data-view="leaders" class="page narrow" hidden>
     <h1>Global leaderboard</h1>
@@ -166,8 +203,15 @@
   <!-- Logbook: this player's own records -->
   <section data-view="logbook" class="page" hidden>
     <h1>Logbook</h1>
-    <p class="lead">Your own results, saved in this browser.</p>
+    <p class="lead" id="lSaved">Your own results, saved in this browser.</p>
     <div id="records"></div>
+  </section>
+
+  <!-- Account: sign up and log in, or the player's profile. Only where account.js has a key -->
+  <section data-view="account" class="page" hidden>
+    <h1 id="aTitle"></h1>
+    <p class="lead" id="aText"></p>
+    <div id="aBody"></div>
   </section>
 
   <!-- Settings -->
@@ -175,7 +219,8 @@
     <h1>Settings</h1>
     <label class="opt"><span><b>Animations</b>Tile flips, reveals and the moving scenery.</span><input type="checkbox" role="switch" id="sMotion"></label>
     <label class="opt"><span><b>Clue summary</b>The wanted poster or case file that sums up what your guesses prove. Turn it off for a harder game.</span><input type="checkbox" role="switch" id="sPoster"></label>
-    <div class="opt"><span><b>Move to another device</b>Copy your code here and paste it on the other device to keep your name and leaderboard scores. Keep it private: anyone who has it can play as you.</span><button class="btn quiet" id="sCopy">Copy code</button></div>
+    <label class="opt"><span><b>Sound</b>Hits in a boss fight, the drums and the music.</span><input type="checkbox" role="switch" id="sSound"></label>
+    <div class="opt" id="sCode1"><span><b>Move to another device</b>Copy your code here and paste it on the other device to keep your name and leaderboard scores. Keep it private: anyone who has it can play as you.</span><button class="btn quiet" id="sCopy">Copy code</button></div>
     <form class="opt move" id="sMove" autocomplete="off"><label class="field">Code from another device<input id="sCode" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" required></label><button class="btn quiet">Use code</button></form>
     <p id="sSay" role="status"></p>
     <div class="opt"><span><b>Saved progress</b>Deletes your rounds, streaks and logbooks for every game from this browser. Your name and leaderboard scores stay.</span><button class="btn quiet" id="sReset">Delete progress</button></div>
@@ -202,15 +247,17 @@ addEventListener('error', async e => {
   location.reload();
 }, true);
 </script>
-<script src="lang.js?v=87895592"></script>
+<script src="lang.js?v=7c197ae4"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
 <script>if (lang === 'th') document.write('<script src="quotes-th.js?v=57d0986b"><\/script>'); // big, so only for Thai</script>
-<script src="game.js?v=c66d37d9"></script>
-<script src="morph.js?v=6683001a"></script>
+<script src="game.js?v=2ebd2d0e"></script>
+<script src="morph.js?v=9bb07488"></script>
 <script src="room.js?v=894685a9"></script>
-<script src="app.js?v=35af0db1"></script>
-<script src="backdrop.js?v=dfb0c486"></script>
+<script src="account.js?v=aea8d67f"></script>
+<script src="sound.js?v=b19272f7"></script>
+<script src="app.js?v=01c5d35e"></script>
+<script src="backdrop.js?v=ef07b014"></script>
 </body>
 </html>
