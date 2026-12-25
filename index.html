@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0d0b14">
 <link rel="icon" href="art/icon.svg">
 <link rel="preconnect" href="https://static.wikia.nocookie.net">
-<link rel="stylesheet" href="style.css?v=5b467ad4">
+<link rel="stylesheet" href="style.css?v=787105ea">
 </head>
 <body>
 <svg hidden>
@@ -89,7 +89,7 @@
     </div>
 
     <form class="finder" id="finder" autocomplete="off">
-      <input id="q" type="text" role="combobox" aria-label="Guess a character" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name or pick from the list">
+      <input id="q" type="text" role="combobox" aria-label="Guess a character" aria-expanded="false" aria-controls="list" aria-autocomplete="list" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name or pick from the list">
       <button class="btn gold" id="go">Guess</button>
       <ul id="list" role="listbox" aria-label="Characters" hidden></ul>
     </form>
@@ -101,7 +101,7 @@
       <div>
         <p class="clock"><b id="mClock" role="timer"></b><span id="mCount"></span></p>
         <form id="mForm" autocomplete="off">
-          <input id="mName" type="text" aria-label="Who is this?" placeholder="Type the name, then press Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <input id="mName" type="text" aria-label="Who is this?" placeholder="Type the name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
           <button class="btn gold">Guess</button><button class="btn" type="button" id="mSkip">Skip</button>
         </form>
         <p id="mSay" role="status"></p>
@@ -202,7 +202,7 @@ addEventListener('error', async e => {
   location.reload();
 }, true);
 </script>
-<script src="lang.js?v=5feb9768"></script>
+<script src="lang.js?v=87895592"></script>
 <script src="data.js?v=06e8d2ad"></script>
 <script src="mcu.js?v=6d65746f"></script>
 <script src="quotes.js?v=e2f98697"></script>
@@ -210,7 +210,7 @@ addEventListener('error', async e => {
 <script src="game.js?v=c66d37d9"></script>
 <script src="morph.js?v=4f829ad4"></script>
 <script src="room.js?v=894685a9"></script>
-<script src="app.js?v=76e62cd1"></script>
+<script src="app.js?v=35af0db1"></script>
 <script src="backdrop.js?v=d4e420aa"></script>
 </body>
 </html>

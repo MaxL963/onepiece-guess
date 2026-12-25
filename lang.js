@@ -64,7 +64,7 @@ const TH = {
   'Game mode': 'โหมดเกม', 'First to find': 'แข่งทายเร็วสุด', 'One mystery character with clues. The first to name it gets 3 points, the second 2, everyone after that 1.': 'ตัวละครปริศนาหนึ่งตัวพร้อมคำใบ้ ทายถูกคนแรกได้ 3 แต้ม คนที่สอง 2 คนต่อไปคนละ 1',
   'Name them fast': 'แข่งบอกชื่อ', 'Name the characters in the pictures. The most names before time runs out wins. You set the time in the room.': 'ดูรูปแล้วตอบว่าคือใคร ใครตอบถูกเยอะสุดก่อนหมดเวลาชนะ ตั้งเวลาได้ในห้อง',
   'Time for the round': 'เวลาของรอบ', '# second': '{0} วินาที', '# minute': '{0} นาที',
-  'Who is this?': 'นี่คือใคร?', 'Type the name, then press Enter': 'พิมพ์ชื่อภาษาอังกฤษ แล้วกด Enter', Skip: 'ข้าม', 'Get ready': 'เตรียมตัว', 'Not {0}. Try again or skip.': 'ไม่ใช่ {0} ลองใหม่หรือกดข้าม', 'That was {0}.': 'นั่นคือ {0}',
+  'Who is this?': 'นี่คือใคร?', 'Type the name': 'พิมพ์ชื่อภาษาอังกฤษ', Skip: 'ข้าม', 'Get ready': 'เตรียมตัว', 'Not {0}. Try again or skip.': 'ไม่ใช่ {0} ลองใหม่หรือกดข้าม', 'That was {0}.': 'นั่นคือ {0}',
   'Characters in this round': 'ตัวละครในรอบนี้', 'Time is up.': 'หมดเวลาแล้ว', 'You named {0}': 'คุณตอบถูก {0} ตัว', 'Nobody scored this round.': 'รอบนี้ไม่มีใครได้คะแนน', 'You won. One point for you!': 'คุณชนะ ได้ 1 แต้ม!', '{0} won with {1}.': '{0} ชนะ ตอบถูก {1} ตัว', '# name': 'ถูก {0} ตัว',
   'Global leaderboard': 'อันดับทั่วโลก', 'Everyone who plays in rooms. Rounds with at least two players count.': 'ทุกคนที่เล่นในห้อง นับเฉพาะรอบที่มีผู้เล่นอย่างน้อย 2 คน', 'Sort by': 'เรียงตาม', Wins: 'ชนะ', Rounds: 'เล่น (รอบ)', Guesses: 'เดา (ครั้ง)', Name: 'ชื่อ', 'Loading...': 'กำลังโหลด...', 'Nobody is here yet. Play a round with a friend to be the first.': 'ยังไม่มีใครในตาราง เล่นกับเพื่อนสักรอบเพื่อเป็นคนแรก',
 

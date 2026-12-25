@@ -162,7 +162,7 @@ function guess(c) {
   if (c === answer) finish('won');
   save(); render(true);
   if (!over && compare(c, answer, G).every(t => t.result === 'hit')) say(tr("Every clue matches, but it isn't {0}. Someone very similar!", c.name));
-  if (matchMedia('(max-width: 760px)').matches) (over ? $('end') : li).scrollIntoView({ block: 'center', behavior: prefs().motion ? 'smooth' : 'auto' });
+  if (matchMedia('(max-width: 760px)').matches) (over ? $('end') : li).scrollIntoView({ block: 'start', behavior: prefs().motion ? 'smooth' : 'auto' });
 }
 async function newPractice(k = level()) {
   const s = store.round('practice');
@@ -504,7 +504,7 @@ $('mForm').onsubmit = e => {
   else { quiz.wrong++; $('mSay').textContent = tr('Not {0}. Try again or skip.', typed); $('mSay').className = 'no'; $('mName').select(); }
   save(); $('mName').focus();
 };
-$('mSkip').onmousedown = e => e.preventDefault(); // keeps the phone keyboard open
+$('mForm').onmousedown = e => { if (e.target !== $('mName')) e.preventDefault(); }; // Guess and Skip keep the phone keyboard open
 $('mSkip').onclick = () => {
   if (!quiz?.live || over) return;
   $('mSay').textContent = tr('That was {0}.', quiz.list[quiz.i % quiz.list.length].name); $('mSay').className = '';
@@ -536,6 +536,21 @@ async function drawLeaders(by = 'wins') {
   if (!top.length) return $('lTable').replaceChildren(el('p', { className: 'lead', textContent: tr('Nobody is here yet. Play a round with a friend to be the first.') }));
   $('lTable').replaceChildren(el('table', {}, el('thead', {}, el('tr', {}, ...['#', tr('Name'), SORTS.rounds, SORTS.wins, SORTS.guesses].map(t => el('th', { scope: 'col', textContent: t })))),
     el('tbody', {}, ...top.map((s, i) => line(s, i + 1)), ...(own && !top.some(s => s.id === id) ? [line({ ...own, id }, '-')] : []))));
+}
+
+// ---------- phone keyboard ----------
+// It covers half the page, and the page is not told. Measure what is left, so style.css can fit the game into it.
+const tallest = {}; // by width, because turning the phone changes it
+function fitKeyboard() {
+  const v = visualViewport, w = innerWidth, seen = v.height * v.scale, root = document.documentElement; // scale: zooming in is not a keyboard
+  tallest[w] = Math.max(tallest[w] || 0, root.clientHeight, seen);
+  root.classList.toggle('keys', matchMedia('(pointer: coarse)').matches && !!document.activeElement?.matches('#q, #mName') && tallest[w] - seen > 120);
+  root.style.setProperty('--seen', v.height + 'px'); root.style.setProperty('--seen-top', v.offsetTop + 'px');
+}
+if (window.visualViewport) {
+  for (const t of ['resize', 'scroll']) visualViewport.addEventListener(t, fitKeyboard);
+  for (const t of ['focusin', 'focusout']) addEventListener(t, () => setTimeout(fitKeyboard)); // after the focus has moved
+  fitKeyboard();
 }
 
 // ---------- name search ----------
@@ -582,7 +597,7 @@ $('list').onclick = e => { const o = e.target.closest('[role=option]'); if (o) g
 $('q').oninput = suggest;
 $('q').onfocus = () => {
   suggest();
-  if (matchMedia('(max-height: 480px)').matches) $('finder').scrollIntoView(); // phone held sideways: make room for the list
+  if (matchMedia('(max-width: 760px), (max-height: 480px)').matches) $('finder').scrollIntoView(); // phones: make room for the list
 };
 $('q').onclick = () => { if ($('list').hidden) suggest(); };
 $('q').onblur = closeList;
