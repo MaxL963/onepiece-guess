@@ -1,4 +1,4 @@
-# The body, a skeleton measured from it, and a seated pose: heavy, still, leaning on his knees. Saves pose.blend
+# The body, a skeleton measured from it, and a seated pose: at ease on his throne, leaning back, his right fist raised, his left hand on his thigh, his knees wide. Saves pose.blend
 import bpy,sys,math,glob
 from mathutils import Vector as V, Matrix as M
 S=sys.argv[-1]; bpy.ops.wm.read_factory_settings(use_empty=True); C=bpy.context
@@ -28,15 +28,17 @@ def two(up,lo,end,pole): # two bones reach a point, bending towards the pole
     C.view_layer.update(); a=P[up].matrix.translation.copy(); l1=P[up].length; l2=P[lo].length; e=V(end); d=e-a; L=min(d.length,(l1+l2)*.999); u=d.normalized(); k=(l1*l1-l2*l2+L*L)/(2*L); h=math.sqrt(max(0,l1*l1-k*k)); p=(V(pole)-a); p-=u*p.dot(u); p.normalize()
     aim(up,a+u*k+p*h); aim(lo,a+u*L)
 SEAT=.60
-P['hips'].matrix=M.Translation((0,.02,SEAT))@M.Rotation(math.radians(4),4,'X')@M.Translation(-P['hips'].matrix.translation)@P['hips'].matrix; C.view_layer.update()
-def lean(n,deg):
-    b=P[n]; C.view_layer.update(); h=b.matrix.translation.copy(); b.matrix=M.Translation(h)@M.Rotation(math.radians(deg),4,'X')@M.Translation(-h)@b.matrix; C.view_layer.update()
-lean('hips',14); lean('spine',12); lean('chest',10); lean('neck',-6); lean('head',-16)
+def turn(n,deg,axis):
+    b=P[n]; C.view_layer.update(); h=b.matrix.translation.copy(); b.matrix=M.Translation(h)@M.Rotation(math.radians(deg),4,axis)@M.Translation(-h)@b.matrix; C.view_layer.update()
+P['hips'].matrix=M.Translation((.01,-.06,SEAT))@M.Translation(-P['hips'].matrix.translation)@P['hips'].matrix
+for n,x,y in (('hips',-20,-4),('spine',-3,-5),('chest',5,-4),('neck',10,5),('head',14,4)): turn(n,x,'X'); turn(n,y,'Y') # back, and toward his raised fist
+turn('head',-12,'Z')
+FOOT={'L':(.40,-.50),'R':(-.60,-.52)}; TOE={'L':(.05,-.18),'R':(-.13,-.14)}
 for s,x in (('L',1),('R',-1)):
-    kn=(x*.31,-.46,.56); fx=.29 if s=='L' else .27; fy=-.50 if s=='L' else -.40
-    two('thigh.'+s,'shin.'+s,(x*fx,fy,.105),(x*.6,-1.5,1.0)); C.view_layer.update(); h=P['foot.'+s].matrix.translation; aim('foot.'+s,(h.x+x*.07,h.y-.17,.03))
-    lean('clav.'+s,4)
-    two('arm.'+s,'fore.'+s,(x*.075,-.56,.70),(x*.75,-.25,.50)); C.view_layer.update(); h=P['hand.'+s].matrix.translation; aim('hand.'+s,(h.x-x*.10,h.y-.06,h.z-.03))
+    two('thigh.'+s,'shin.'+s,(*FOOT[s],.105),(x*(1.0 if s=='L' else .8),-1.3,1.3)); C.view_layer.update(); h=P['foot.'+s].matrix.translation; aim('foot.'+s,(h.x+TOE[s][0],h.y+TOE[s][1],.03))
+turn('clav.R',4,'Y')
+two('arm.R','fore.R',(-.575,-.125,1.245),(-1.1,-.35,.2)); C.view_layer.update(); h=P['hand.R'].matrix.translation; aim('hand.R',(h.x+.01,h.y-.03,h.z+.12))
+two('arm.L','fore.L',(.30,-.25,.735),(1.3,.1,.75)); C.view_layer.update(); h=P['hand.L'].matrix.translation; aim('hand.L',(h.x-.01,h.y-.11,h.z-.05))
 bpy.ops.object.mode_set(mode='OBJECT'); C.view_layer.update()
 for n in P.keys(): print('BONE',n,[round(c,3) for c in P[n].head],[round(c,3) for c in P[n].tail])
 bpy.ops.wm.save_as_mainfile(filepath=S+'/blender/pose.blend')

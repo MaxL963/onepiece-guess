@@ -75,6 +75,10 @@ def capsule(name,a,b,ra,rb,mat,flat=1,ref=(0,0,1),seg=16):
         for i in range(seg): p=j*seg+i; q=j*seg+(i+1)%seg; fs.append((p,q,q+seg,p+seg))
     fs+= [tuple(reversed(range(seg))),tuple(range((len(rows)-1)*seg,len(rows)*seg))]
     return mesh(name,vs,fs,mat)
+# What hangs on him was shaped on an upright-measured pose (chest bent 40 degrees, head 9); this carries a point from there to where that bone is now
+WAS={'chest':((0,-.105,.8362),40),'head':((0,-.3827,1.1632),9)}
+def carry(rig,n):
+    b=rig.pose.bones[n]; o,d=WAS[n]; R=(rig.matrix_world@b.matrix).to_3x3()@b.bone.matrix_local.to_3x3().inverted(); R.normalize(); Q=R@M.Rotation(rad(-d),3,'X'); h=rig.matrix_world@b.head; return (lambda p:h+Q@(V(p)-V(o))),Q
 # ---- materials
 def mat(name,col,metal=0,rough=.5,**o):
     m=bpy.data.materials.get(name)

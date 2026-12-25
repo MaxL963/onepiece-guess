@@ -17,7 +17,8 @@ for s,x in (('L',1),('R',-1)):
     for n,z in (('socket',.022),('eye',.022)):
         o=D[n+s]; p=sum((v.co for v in o.data.vertices),V())/len(o.data.vertices); q=face(x*.038,z)+R3@V((0,.004 if n=='socket' else -.004,0)); o.data.transform(M.Translation(q-p))
 for i in range(5): o=D[f'grille{i}']; p=sum((v.co for v in o.data.vertices),V())/len(o.data.vertices); o.data.transform(M.Translation(face((i-2)*.0105,-.060)+R3@V((0,.003,0))-p))
-plates=[o for o in D if o.type=='MESH' and o.name.startswith(('pauld','upper','elbow','cuff','thigh','knee','greave','palm','back','fL','fR'))]
+rig=D['rig']; on,_=carry(rig,'chest'); put,_=carry(rig,'head')
+plates=[o for o in D if o.type=='MESH' and o.name.startswith(('pauld','upper','elbow','cuff','thigh','knee','greave','palm','back','fL','fR','breast','belt'))]
 col=join('solid',[body,m]+plates); r=col.modifiers.new('r','REMESH'); r.mode='VOXEL'; r.voxel_size=.013; r2=col.modifiers.new('s','SMOOTH'); r2.iterations=3
 me=solid(col); D.remove(col); col=link(D.new('solid',me)); print('collider',len(me.vertices),round(time.time()-T0,1),'s')
 SEAT=.478
@@ -42,18 +43,18 @@ part=sys.argv[-3] if len(sys.argv)>3 else 'all'
 jobs=part.split(',') if part!='all' else ['tunic','cloak','hood']
 out=[]
 if 'tunic' in jobs: # over the lap, then down between his knees to the floor
-    W=.34; Lg=1.0
+    W=.33; Lg=1.10; LAP=.36
     def f(u,v):
-        x=(u-.5)*2*W; s=v*Lg; y0=-.035
-        if s<.45: return V((x,y0-s,.725-.12*s+.012*sin(u*19)*(.2+v)))
-        return V((x*lerp(1,.80,clamp((s-.45)*2)),y0-.45-.022*cos(u*26)*clamp((s-.45)*4),.671-(s-.45)))
-    o=sheet('tunic',58,92,f,X['tunic'],lambda u,v:abs(u-.5)*2*W<(.335 if v*Lg<.33 else lerp(.135,.175,clamp((v*Lg-.33)/.6))))
-    out.append(fall(o,{v.index:1 for v in o.data.vertices if v.co.y>-.045},FR,bend=5,stiff=30,self=False,mass=.5))
+        x=(u-.5)*2*W; s=v*Lg; y0=-.10
+        if s<LAP: return V((x,y0-s,.735-.10*s+.012*sin(u*19)*(.2+v)))
+        return V((x*lerp(1,1.12,clamp((s-LAP)*2)),y0-LAP-.030*cos(u*30)*clamp((s-LAP)*4),.699-(s-LAP)))
+    o=sheet('tunic',58,92,f,X['tunic'],lambda u,v:abs(u-.5)*2*W<lerp(.185,.235,clamp(v*Lg/.9)))
+    out.append(fall(o,{v.index:1 for v in o.data.vertices if v.co.y>-.115},FR,bend=5,stiff=30,self=False,mass=.5))
 if 'cloak' in jobs:
     def f(u,v):
-        a=rad(lerp(-10,190,u)); sn=max(0,sin(a)); p=V((.128*cos(a),-.392+.222*sn,1.035+.11*sn)); d=V((cos(a),sin(a),0)); Ln=lerp(1.38,1.05,sn**1.5); s=v*Ln
+        a=rad(lerp(-10,190,u)); sn=max(0,sin(a)); p=on((.128*cos(a),-.392+.222*sn,1.035+.11*sn)); d=V((cos(a)*.8,max(.62,sin(a)),0)).normalized(); Ln=lerp(1.30,1.0,sn**1.5); s=v*Ln # it falls behind his arms, so that they stay free
         up=min(s,.16); z=p.z+up*1.05; k=max(0,s-.10)
-        tx=((.575-abs(p.x))/abs(d.x)) if abs(d.x)>1e-3 else 9; ty=((.355-p.y)/d.y) if d.y>1e-3 else 9; t=min(tx,ty)
+        tx=((.575-abs(p.x))/abs(d.x)) if abs(d.x)>1e-3 else 9; ty=((.365-p.y)/d.y) if d.y>1e-3 else 9; t=min(tx,ty)
         q=p+d*min(k,t); z-=max(0,k-t); w=.010*sin(u*64+noise.noise(V((u*9,1,1)))*4)*clamp(v*3)
         return V((q.x,q.y+w*abs(d.x),z+w))
     o=sheet('cloak',108,70,f,X['wool'])
@@ -68,7 +69,7 @@ if 'hood' in jobs:
         else: ang=(1-th/.38)*pi/2; x=w*cos(ang); z=mid+(top-mid)*sin(ang)
         y0=-.585+.03*(1-min(1,(z-1.04)/.3)) + .10*clamp((1.24-z)/.2); y1=-.215+.10*clamp((1.30-z)/.2); y=lerp(y0,y1,v**.9)
         fold=.007*sin(v*26+th*5+noise.noise(V((u*4,v*4,3)))*3)*clamp(v*5)*clamp((1-v)*6)
-        return V((sg*(x+fold),y,z+fold*.8))
+        q=V((sg*(x+fold),y-.030*(1-v)*clamp((z-1.2)/.1),z+fold*.8-.045*(1-v)**2*clamp((z-1.2)/.2))); k=clamp((q.z-1.10)/.16); return on(q).lerp(put(q),k*k*(3-2*k))
     o=sheet('hood',NU,NV,f,X['wool'])
     pin={}
     for j in range(NV):

@@ -28,7 +28,7 @@ Commands run from this folder; `$S` is its full path. Results go to `art/out` an
         bash run.sh hall.py 1920 160 final "$S"
         bash run.sh encode.py final "$S"
 
-   The hall is rendered in two layers (hall, throne), each lit by four separate lights: left window, right window, green circle, lamps.
+   The hall is rendered in two layers (hall, throne), each lit by four separate lights: left window, right window, green circle, lamps. It prints where his eyes are (`AT eyeL`, `AT eyeR`): when his pose changes, put those in `EYES` and `HEAD_AT` in `backdrop.js`.
 
 ## Into the game
 

@@ -84,8 +84,9 @@ for x in (-1,1):
 FRONT|=set(D)-BEFORE
 # ---- a gold chain between the clasps of his cloak, and soft folds in the tunic
 bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); K=17; CH=[]
+mid=lambda o:o.matrix_world@(sum((v.co for v in o.data.vertices),V())/len(o.data.vertices)); c0,c1=mid(D['claspR']),mid(D['claspL'])
 for i in range(K+1):
-    x=-.112+.224*i/K; z=HD+1.022-.082*(1-(x/.112)**2); hit,loc,*_=sc.ray_cast(dg,V((x,-1.2,z)),V((0,1,0))); CH.append(V((x,(loc.y if hit else -.36)-.009,z)))
+    q=c0.lerp(c1,(i+.6)/(K+1.2)); q.z-=.012+.070*(1-(2*i/K-1)**2); hit,loc,*_=sc.ray_cast(dg,V((q.x,-1.2,q.z)),V((0,1,0))); CH.append(V((q.x,(loc.y if hit else q.y)-.009,q.z)))
 for i in range(K):
     a,b=CH[i],CH[i+1]; m=(a+b)/2; d=(b-a).normalized(); s=V((0,-1,0)).cross(d).normalized() if i%2 else V((0,-1,0)); h=(b-a).length*.80; o=pipe(f'link{i}',[m+d*(cos(q)*h)+s*(sin(q)*.0066) for q in [2*pi*j/14 for j in range(14)]],.0030,X.get('gold') or BR,True); FRONT.add(o); DOOM.append(o)
 m=X['tunic']; N=m.node_tree; old=[n for n in N.nodes if n.type=='BUMP'][0]; g=N.nodes.new('ShaderNodeNewGeometry'); mp=N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(9,9,2.2); mp.inputs['Rotation'].default_value=(0,.25,0); ns=N.nodes.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value=1.4; ns.inputs['Detail'].default_value=3; ns.inputs['Distortion'].default_value=.6; bp=N.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.8; bp.inputs['Distance'].default_value=.045

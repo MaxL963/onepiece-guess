@@ -140,6 +140,7 @@ void main() {
 
   // ---------- MCU ----------
   // The hall and the throne are two pictures, each lit four ways (left window, right window, green circle, lamps), so light can change and the throne stands free of the wall.
+  const EYES = [[1032.6, 254.8], [1042.4, 254.2]], HEAD_AT = [1038, 262]; // where hall.py says his eyes are (AT eyeR, eyeL), and the middle of his head
   const THRONE = 1060, FLOOR = (x, y) => [THRONE + x * 1810 / (12 + y), 345 + 1.2 * 1810 / (12 + y)]; // from the hall's floor, in metres, to the picture
   function doom(P, art) {
     const { gl, program, texture, use, quad, points } = P, T = Object.fromEntries(Object.entries(art).map(([k, i]) => [k, texture(i)]));
@@ -178,7 +179,7 @@ void main() {
   if (s == clamp(s, .004, .996)) c = c * (1. - textureLod(N, (s + vec2(1, 1)) * k, close).r) + open(N, s * k, close, 3.) * lit.x + open(N, (s + vec2(1, 0)) * k, close, 3.) * lit.y + open(N, (s + vec2(2, 0)) * k, close, 2.) * power * (1. + wave * 2.) + open(N, (s + vec2(0, 1)) * k, close, 3.) * lamp;
   c = mix(c, c * vec3(.16, .55, .26), a.g * .75 * (1. - him)) + vec3(.05, .95, .28) * a.g * (.12 + .40 * power) * mix(1., .10, him); // smoke dims what is behind it, and glows
   c += (vec3(.72, 1, .50) * a.r * a.r + vec3(1, .82, .42) * a.a * a.a) * .80 * (.7 + .3 * him) + vec3(.05, .42, .20) * a.b * (.03 + .06 * power) * (.25 + .75 * dark) + vec3(.05, .7, .25) * wave * .10;
-  c += vec3(.36, 1, .50) * (eye(vec2(1054.6, 265.8), 1.) + eye(vec2(1065.4, 265.8), -1.)) * (.42 + .75 * gaze);
+  c += vec3(.36, 1, .50) * (eye(vec2(${EYES[0]}), 1.) + eye(vec2(${EYES[1]}), -1.)) * (.42 + .75 * gaze);
   c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14); o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (hash(p * 3.7 + fract(t) * 91.) - .5) / 96., 1);
 }`);
     const light = program(SPOT, LIGHT), small = gl.createTexture(), frame = gl.createFramebuffer(); let w0 = 0, h0 = 0, left = .1, right = .1, gaze = .4;
@@ -188,7 +189,7 @@ void main() {
       draw(s) {
         const { t, dt, V, M, px, w, h } = s, near = (x, y, r) => Math.exp(-(((s.at[0] - x) ** 2 + (s.at[1] - y) ** 2) / r ** 2)), follow = (a, b, k) => dt ? a + (b - a) * Math.min(1, dt * k) : b;
         const z = t % 11, fail = clamp((z - 8.2) / .5) * clamp((10.4 - z) / .8), cloud = (1 - .8 * fail) * .92 + .08 * Math.sin(t * .9) * Math.sin(t * .37 + 1), wave = s.tap[2] >= 0 ? Math.exp(-s.tap[2] / 420) : 0;
-        left = follow(left, .05 + .17 * near(880, 200, 260), 3); right = follow(right, .05 + .17 * near(1240, 200, 260), 3); gaze = follow(gaze, .35 + .65 * near(1060, 285, 190), 3);
+        left = follow(left, .05 + .17 * near(880, 200, 260), 3); right = follow(right, .05 + .17 * near(1240, 200, 260), 3); gaze = follow(gaze, .35 + .65 * near(...HEAD_AT, 190), 3);
         const breath = .5 + .5 * Math.sin(t * 1.15), power = .62 + .42 * breath * breath + wave * .8, U = { V, M, at: s.at, tap: s.tap, t, T: [0, 0, 0], R: V, lit: [left * cloud, right * cloud] };
         const sw = Math.max(160, w >> 2), sh = Math.max(90, h >> 2), maps = f => ['L', 'R_', 'C', 'D', 'N', 'X', 'F'].forEach((n, i) => gl.uniform1i(f(n), i));
         [T.left, T.right, T.rune, T.lamp, T.him, T.aux].forEach((x, i) => use(i, x)); gl.disable(gl.BLEND);
@@ -272,7 +273,7 @@ void main() {
   o = vec4(vec3(.10, .95, .36) * glow + vec3(.36, 1, .5) * (eye(eye0, 1.) + eye(eye1, -1.)) * on * (.7 + .5 * charge), 0);
 }`) };
     }
-    const { canvas, P } = glass, { gl } = P, V = look(w, h, !toMcu), zoom = w / V[2], px = (x, y) => [(x - V[0]) * zoom, (y - V[1]) * zoom], mid = toMcu ? [1060, 285] : SUN, C = px(...mid), far = Math.hypot(Math.max(C[0], w - C[0]), Math.max(C[1], h - C[1])), list = toMcu ? pieces(w, h, ...C) : embers(far, ...C), start = performance.now();
+    const { canvas, P } = glass, { gl } = P, V = look(w, h, !toMcu), zoom = w / V[2], px = (x, y) => [(x - V[0]) * zoom, (y - V[1]) * zoom], mid = toMcu ? HEAD_AT : SUN, C = px(...mid), far = Math.hypot(Math.max(C[0], w - C[0]), Math.max(C[1], h - C[1])), list = toMcu ? pieces(w, h, ...C) : embers(far, ...C), start = performance.now();
     draw(start); const shot = P.texture(from); // drawn just now, so that it can still be read
     from.style.display = 'none'; breaking = true; to.after(canvas);
     const d = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.3e6 / (w * h))); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d); gl.viewport(0, 0, canvas.width, canvas.height);
@@ -285,7 +286,7 @@ void main() {
       const all = [0, 0, w, h], flat = { R: all, V: all, T: [0, 0, 0] }; P.use(0, shot);
       if (toMcu) {
         glass.shard(U); P.points(list, gl.TRIANGLES);
-        gl.blendFunc(gl.ONE, gl.ONE); glass.power({ ...U, ...flat, zoom, eye0: px(1054.6, 265.8), eye1: px(1065.4, 265.8) }); P.quad();
+        gl.blendFunc(gl.ONE, gl.ONE); glass.power({ ...U, ...flat, zoom, eye0: px(...EYES[0]), eye1: px(...EYES[1]) }); P.quad();
       } else {
         glass.burn({ ...U, ...flat, front: front(T, far) }); P.quad();
         const k = Math.max(.6, far / 600); gl.blendFunc(gl.ONE, gl.ONE); glass.light({ V: all, px: canvas.width / w });
