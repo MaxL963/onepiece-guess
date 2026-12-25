@@ -18,6 +18,7 @@ function turned(from, to, screen = 0) {
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rand = (a, b) => a + Math.random() * (b - a), TAU = Math.PI * 2;
   const at = { x: innerWidth * .62, y: innerHeight * .45, seen: -1e9 }; // the pointer: tx, ty is where it is, x, y follows smoothly
   at.tx = at.x; at.ty = at.y;
+  const phone = matchMedia('(pointer: coarse)').matches, REACH = phone ? [1.8, 1.5] : [1, 1]; // how far the layers travel, across and down: more on a phone's small picture. Past 1.5 down, the clouds' lower edge shows
 
   // ---------- drawing with WebGL ----------
   const HEAD = `#version 300 es
@@ -247,7 +248,7 @@ void main() {
       const d = Math.min((devicePixelRatio || 1), 1.5, Math.sqrt(2.3e6 / (cw * ch))) * quality * (dim ? .6 : 1), w = Math.round(cw * d), h = Math.round(ch * d), b = c.getBoundingClientRect(), into = (x, y) => [V[0] + (x - b.left) / b.width * V[2], V[1] + (y - b.top) / b.height * V[3]];
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
       s.P.gl.viewport(0, 0, w, h);
-      s.world.draw({ t, dt: dim ? dt * 2 : dt, w, h, V, px: w / V[2], M: dt ? [clamp(at.x / innerWidth * 2 - 1, -1), clamp(at.y / innerHeight * 2 - 1, -1)] : [0, 0], at: dt ? into(at.x, at.y) : [1060, 220], tap: tapped && dt ? [...into(tapped.x, tapped.y), tapped.r] : [0, 0, -1] });
+      s.world.draw({ t, dt: dim ? dt * 2 : dt, w, h, V, px: w / V[2], M: dt ? [clamp(at.x / innerWidth * 2 - 1, -1) * REACH[0], clamp(at.y / innerHeight * 2 - 1, -1) * REACH[1]] : [0, 0], at: dt ? into(at.x, at.y) : [1060, 220], tap: tapped && dt ? [...into(tapped.x, tapped.y), tapped.r] : [0, 0, -1] });
     }
   }
   function loop(now) {
@@ -261,8 +262,8 @@ void main() {
   addEventListener('pointermove', e => { at.tx = e.clientX; at.ty = e.clientY; at.seen = at.touched = performance.now(); }, { passive: true });
 
   // ---------- turning the phone looks around ----------
-  const FULL = .35, REST = 6; // radians to the edge of the view; seconds in which however you hold it becomes the middle again
-  if (matchMedia('(pointer: coarse)').matches) {
+  const FULL = .28, REST = 6; // radians to the edge of the view; seconds in which however you hold it becomes the middle again
+  if (phone) {
     let was = null, x = 0, y = 0, then = 0, side = 0;
     const tilt = e => {
       if (e.beta == null || e.gamma == null) return; // no sensor
